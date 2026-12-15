@@ -1,0 +1,71 @@
+#installGuide{--accent:#12604f;--blue:#0863ce;width:min(440px,calc(100% - 32px));max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - env(safe-area-inset-top) - 28px);margin:auto;padding:24px;border-radius:26px;box-shadow:0 16px 62px #05261f33;overscroll-behavior:contain;text-align:left}
+#installGuide::backdrop{background:#082e2869;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+#installGuide p{margin:0;color:#50655e;font-size:.91rem;line-height:1.5}
+#installGuide strong{color:var(--pine);font-size:1.03rem;line-height:1.4;font-weight:700}
+.igTop{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+.igTop img{border-radius:14px;box-shadow:0 2px 0 #d9b252,0 5px 10px #b785191c}
+.igTop span{font-size:.9rem;font-weight:650;letter-spacing:.01em;color:var(--accent)}
+#installHeading{font-size:1.5rem;line-height:1.25;letter-spacing:.015em;margin:1px 0 0;color:var(--pine)}
+#installGuide .igClose{margin-left:auto;margin-right:-8px;height:44px;width:44px;min-width:44px;color:var(--pine);padding:0}
+.igSwitch{display:flex;align-items:center;background:#efeede;border-radius:15px;padding:4px}
+.igSwitch button{flex:1;min-height:42px;font-size:.94rem;line-height:1.2;border-radius:12px;color:var(--sub);font-weight:650;white-space:nowrap;padding:6px}
+.igSwitch button[aria-pressed=true]{color:var(--pine);background:#fff;box-shadow:0 1px 4px #27391328}
+.igSteps{padding:0;margin:4px 0 0;list-style:none}
+.igSteps li{display:grid;grid-template-columns:28px 1fr 82px;align-items:center;gap:11px;padding:17px 0;border-bottom:1px solid #e7e4d3}
+.igIndex{display:grid;place-items:center;background:#ffe395;color:#66480e;font-variant-numeric:tabular-nums;font-size:.95rem;font-weight:750;border-radius:50%;height:28px;align-self:start}
+#installGuide .igSteps p{margin-top:4px;text-wrap:pretty}
+.igSample{position:relative;display:grid;place-items:center;width:82px;height:62px;background:#e2f1e7;border-radius:16px;overflow:hidden;isolation:isolate}
+.igTarget{width:42px;height:38px;background:#fff;border-radius:10px;color:var(--blue);display:grid;place-items:center;position:relative;top:-4px;box-shadow:0 2px 1px #19463622;z-index:1}
+.igSample.plus .igTarget{color:#162e2a}
+.igSample.confirm .igTarget{width:55px;height:31px;border-radius:17px;font-weight:650;font-size:14px;background:#0863ce;color:white}
+.igHand{position:absolute;right:-9px;bottom:-14px;z-index:3;transform:rotate(-18deg);transform-origin:50% 90%;filter:drop-shadow(0 1px 1px #092b2633)}
+.igTarget:after{content:'';position:absolute;inset:-2px;border-radius:inherit;border:2px solid #25755c;pointer-events:none;opacity:.4}
+@media(prefers-reduced-motion:no-preference){.igTarget:after{animation:igRipple 2.1s ease-out 2}.igHand{animation:igTap 2.1s ease-out 2}}
+@keyframes igRipple{0%,15%{opacity:.6;transform:scale(.96)}55%,100%{opacity:0;transform:scale(1.32)}}
+@keyframes igTap{0%,32%,100%{transform:rotate(-18deg)}16%{transform:translate(-2px,-3px) rotate(-20deg)}}
+.igTip summary,.igManual summary{padding:12px 0;min-height:44px;color:var(--accent);font-weight:650;font-size:.92rem;cursor:pointer}
+.igTip[open] p{margin-bottom:10px!important}
+.igFoot{display:grid;gap:14px}
+#installGuide .igFoot p{padding:12px 8px;border-radius:14px;text-align:center;background:#e8f2e9;color:#355e51;font-size:.9rem}
+#installGuide .igAccept{width:100%;min-height:50px;border-radius:15px;background:#105846;color:white;font-size:1.03rem;font-weight:700}
+#installGuide .igAccept:active{background:#0b4539}
+.igLater{font-size:1rem;color:#315945}
+.igExternal{margin:12px 0 0;padding:12px;border-radius:16px;background:#ffedbc}
+.igExternal button{margin-top:8px;width:100%;color:var(--pine);background:white}
+.igExternal input{margin-top:6px}
+.igManual{border-bottom:1px solid var(--line)}
+.igManual ol{padding-left:22px}
+.igManual button{background:var(--gold);margin-bottom:12px}
+.igDone{color:var(--pine);font-weight:600}
+.igQR{display:none}
+.igSwitch:has([data-guide=android][aria-pressed=true])+.igSteps{margin-bottom:16px}
+@media(min-width:850px) and (pointer:fine){
+ #installGuide{width:668px;padding:28px 30px}
+ .igGrid{display:grid;grid-template-columns:1fr 180px;align-items:center;gap:26px}
+ .igQR{display:flex;flex-direction:column;align-items:center;gap:5px;padding:15px 10px 20px;border-radius:22px;background:#fff;border:1px solid #e3e1d2;font-size:.89rem;color:#52675e}
+ .igQR img{margin-bottom:6px;display:block;width:100%;height:auto}
+ .igFoot{margin-top:6px;grid-template-columns:1fr 180px;gap:26px;align-items:center}
+ .igFoot .igLater{grid-column:2}
+ #installGuide .igFoot p{text-align:left;padding-left:16px}
+}
+@media(max-width:580px){
+ #installGuide{width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - 12px);margin:auto 0 0;border-radius:26px 26px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
+}
+@media(max-width:365px),(max-height:715px){
+ #installGuide{padding:16px 15px calc(12px + env(safe-area-inset-bottom))}
+ .igSteps li{padding:11px 0;grid-template-columns:24px 1fr 66px;gap:8px}
+ .igIndex{height:24px}.igSample{width:66px;height:58px}.igTop{margin-bottom:13px}
+ #installGuide .igSteps p,#installGuide .igFoot p{font-size:.875rem}
+ #installGuide strong{font-size:1rem}
+ .igFoot{gap:10px}
+}
+@media(max-height:620px){
+ #installGuide{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+ .igSteps li{padding:7px 0}
+ .igTop{margin-bottom:7px}.igTop img{width:44px;height:44px}
+ #installHeading{font-size:1.2rem}
+ #installGuide .igFoot p{padding:7px 2px}
+ .igTip summary{padding-block:9px}
+ #installGuide .igAccept{min-height:44px}
+}
+@supports(-webkit-touch-callout:none){input:not([hidden]):not([type=date]):not([type=time]),textarea,select{font-size:16px!important}}
