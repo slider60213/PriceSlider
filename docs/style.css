@@ -254,15 +254,6 @@ body{min-height:100vh;min-height:100dvh}
 
 @supports not (min-height:100dvh){body{min-height:100vh}dialog{max-height:94vh}}
 
-/* iPhone keyboard, safe area and native date control */
-html{-webkit-text-size-adjust:100%}
-body{overscroll-behavior-x:none}
-input,select,textarea{font-size:max(16px,1em)}
-.stamp input{-webkit-appearance:none;min-width:0;text-align:left}
-.stamp input::-webkit-date-and-time-value{text-align:left}
-#modal{max-height:calc(100dvh - env(safe-area-inset-top) - 12px)}
-@media(orientation:landscape){body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}nav{padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))}}
-
 /* Keep the 44px hit area. Only the 30px outline is visible, below the 33px S. */
 .headwrap{--logo-ink:#0a433c}
 .headwrap .brand .wordmark{color:var(--logo-ink)}
@@ -717,3 +708,272 @@ dialog#removeBudget{width:min(360px,calc(100% - 32px));margin:auto;border-radius
 .chartPages{display:flex;align-items:center;gap:3px;margin-left:auto;max-width:100%}
 .chartPages small{color:var(--pine);font-variant-numeric:tabular-nums;text-align:center}
 .chartPages .icon,.chartPages .pageSpace{min-width:38px;width:38px;height:42px;flex:none;padding:0}
+
+/* Native Android practice mode reuses the existing buttons and palette. */
+.practiceSafe,.guideChoice,.guideSearch,.guideBack{display:flex;gap:10px;align-items:center}
+.practiceSafe{border-radius:14px;background:var(--mint);padding:12px;margin:8px auto 16px;line-height:1.45}
+.guideChoice{width:100%;text-align:left;font-size:1.04rem;min-height:54px}
+.guideChoice svg:last-child{margin-left:auto}
+.guideChoice.practiced{background:var(--mint)}
+.guideChoice small{display:block;font-weight:500}
+.guideSearch{margin:14px 0;background:var(--gold);min-height:50px;justify-content:center}
+.guideBack{background:none;padding:0 6px}
+#guideFind{margin:8px 0;width:100%;font-size:1rem}
+#guideList .guideChoice{background:var(--mint);color:var(--pine);margin-top:12px}
+#guideList ol{padding-left:26px}
+#guideList li{padding:8px 0;line-height:1.5}
+#guideList li+li{border-top:1px solid var(--line)}
+body.learning{overscroll-behavior:none;overflow-anchor:none}
+.learning dialog[open]:is(#modal,#removeBudget,#invoiceDialog){position:fixed;inset:auto 0 calc(100% - var(--coach-y)) 0;margin:0 auto;max-height:var(--coach-room);overflow:auto;transform:none;scroll-behavior:auto;animation:none}
+.learning .spendingPlot,.learning .pricePlot{max-height:max(80px,calc(var(--coach-room) - 94px))}
+.learning #pricePlot{width:min(100%,max(144px,calc((var(--coach-room) - 76px)*1.5)));margin:auto}
+.learning .entryChoices,.learning .dialogmsg{display:none}
+.learning #toast{visibility:hidden}
+.learning .entry .actions,.learning .calendarDialog .calnote{position:static}
+.learning .coachLayer{position:fixed;inset:0;pointer-events:none;z-index:2147483646;overflow:hidden;color:var(--pine);line-height:1.4;text-align:left;transform:none}
+.learning .coach{box-sizing:border-box;position:absolute;width:min(410px,calc(100vw - 16px));z-index:2;background:var(--cream);padding:12px 15px;border:1px solid var(--mint);border-radius:20px;box-shadow:0 5px 18px #042b2740;pointer-events:auto;white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
+.coach>div:first-child{padding-right:42px}
+.learning .coach small{font-size:.9rem;font-weight:650;color:#276253;display:block}
+.learning .coach h3{font-size:1.22rem;line-height:1.3;margin:3px 0 0;color:var(--pine)}
+.learning .coachLine{display:flex;align-items:center;gap:8px;margin-top:6px}
+.learning .coach p{font-size:1.05rem;margin:0;line-height:1.5;flex:1;font-weight:500;color:var(--ink);text-wrap:pretty}
+.learning .coach p b{color:#0b473d;background:#cee7d9;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.learning .coach button{min-height:44px;min-width:44px;border:0;display:flex;align-items:center;justify-content:center;border-radius:14px;color:var(--pine);background:var(--mint);padding:6px;font-size:1rem;box-shadow:none}
+.learning .coach .coachExit{position:absolute;top:7px;right:8px;background:transparent}
+.learning .coach .coachNext{background:var(--pine);color:white;padding:8px 13px}
+.learning .coach .repeat{background:#ffe0d5;border-radius:10px}
+.coachFocus{position:absolute;box-sizing:border-box;border:3px solid #0b473d;outline:1px solid #fffdf6;border-radius:14px;box-shadow:0 0 0 200vmax rgba(6,38,34,.58);pointer-events:none}
+@media(max-height:490px){.learning .coach{padding:7px 12px}.learning .coachLine{margin-top:2px}.learning .coach p{font-size:1rem}.learning .coach h3{font-size:1.12rem}}
+
+
+.learning .coach>div:first-child{padding-right:82px}
+.learning .coach .coachExit{font-size:.93rem;background:#e3ede5;min-width:60px;top:6px;right:9px;padding:6px 8px}
+.learning .coach p b{display:inline-block;max-width:100%;vertical-align:top}
+.learning .boughtTick{min-height:44px}
+.learning .coach small,.learning .coach h3{word-break:keep-all}
+.learning .coachLine p{min-width:0}
+.learning .coach button{flex-shrink:0}
+.learning .coachFocus.typeHere .finger{left:65%}
+.learning .coachFocus.look .finger{top:85%}
+.learning .coachLine.repeat p:before{content:'↻ ';font-weight:800}
+
+/* The only moving cue is the next actionable object. */
+body.trainingSwipe,body.trainingSwipe #app{touch-action:none;user-select:none;-webkit-user-select:none}
+.trainingSwipe #app>*,.trainingSwipe #header>*{pointer-events:none}
+.coachFocus.fullSwipe{border:none;border-radius:0;box-shadow:none;background:#123e3718}
+.coachFocus.look,.canAdvance .coachFocus{border:2px solid #0b473d;box-shadow:0 0 0 200vmax rgba(6,38,34,.36)}
+.coachLayer.canAdvance .finger{display:none}
+.learning .canAdvance .coachNext{background:#0a5145;box-shadow:0 0 0 3px #0b473d;animation:buttonGlow 1.5s ease-out infinite}
+@keyframes buttonGlow{0%{box-shadow:0 0 0 2px #fffdf6,0 0 0 4px #0b473d}100%{box-shadow:0 0 0 2px #fffdf6,0 0 0 12px #0b473d00}}
+.coachFocus .finger{display:block;position:absolute;left:var(--spot,50%);top:50%;height:0;width:0;z-index:3;pointer-events:none}
+.finger svg{position:absolute;left:-19px;top:12px;transform-origin:19px -12px;filter:drop-shadow(0 2px 2px #12382e48)}
+.coachFocus.aimUp:not(.path,.pair) .finger svg{transform:rotate(180deg)}
+.coachFocus.aimSide:not(.path) .finger svg{transform:rotate(-90deg)}
+.coachFocus:not(.path,.pair) .finger:before{content:"";position:absolute;inset:-15px;border:3px solid #0b473d;box-shadow:0 0 0 1px #fffdf6;border-radius:100%;animation:touchHalo 1.7s ease-out infinite}
+.coachFocus.iconAim{border-radius:50%;border-color:transparent;box-shadow:0 0 0 6px #0b473d,0 0 0 200vmax #0626228f}
+.coachFocus.iconAim:has(.finger){border-radius:12px}
+.coachFocus.iconAim .finger svg{top:19px;transform-origin:19px -19px}
+.coachFocus.tap .finger,.coachFocus.twice .finger{animation:fingerTap 1.9s ease infinite}
+.coachFocus.twice .finger{animation-name:fingerDouble}
+.coachFocus.hold .finger:before{animation:holdStill 2.6s ease-out infinite}
+.holding .coachFocus.hold .finger:before{animation:holdStill .55s linear forwards}
+@keyframes touchHalo{0%{transform:scale(.78);opacity:1}90%,100%{transform:scale(1.32);opacity:.12}}
+@keyframes fingerTap{0%,100%{transform:scale(1.06)}43%,59%{transform:scale(.92)}}
+@keyframes fingerDouble{15%,37%,59%{transform:scale(1.08)}26%,48%{transform:scale(.85)}}
+@keyframes holdStill{0%{transform:scale(.65);border-color:#276253}65%,100%{transform:scale(1.25);border-color:#0b473d}}
+.coachFocus.path,.coachFocus.pair{--mid:50%;--length:var(--wide);--run:3.2s}
+.coachFocus.dates,.coachFocus.sort{--length:var(--dest)}
+.coachFocus.path .finger,.coachFocus.pair .finger{top:var(--mid);left:50%;--from:calc(-1 * var(--length));--to:var(--length);--fy:0px;--ty:0px;animation:glide var(--run) ease-in-out infinite}
+.coachFocus.left .finger{--from:var(--length);--to:calc(-1 * var(--length))}
+.coachFocus.sort .finger{--from:0px;--to:0px;--fy:calc(-1 * var(--length));--ty:var(--length);--run:3.9s}
+.coachFocus:is(.path,.pair) .finger:before{content:"";position:absolute;inset:-8px;background:#0b473d;border:2px solid #06382f;box-shadow:0 0 0 3px #fffdf6;border-radius:100%}
+.coachFocus:is(.path,.pair) .finger svg{top:3px;transform-origin:19px 0}
+.coachFocus.left .finger svg,.coachFocus.pair .finger:nth-last-child(2) svg{transform:scaleX(-1) rotate(-20deg)}
+.coachFocus.right .finger svg,.coachFocus.pair .finger:last-child svg{transform:rotate(-20deg)}
+.coachFocus .rail{display:block;position:absolute;z-index:1;left:50%;top:var(--mid);height:6px;border-radius:8px;background:#115448;box-shadow:0 0 0 3px #fff4d2,0 2px 10px #18423c60;width:calc(var(--length) * 2);transform:translate(-50%,-50%);pointer-events:none}
+.coachFocus .rail:before{content:"";display:block;position:absolute;left:-8px;top:-7px;width:20px;height:20px;border-radius:50%;box-sizing:border-box;background:#fff7d7;border:4px solid #115448;box-shadow:0 0 0 2px #fff4d2}
+.coachFocus .rail:after{content:"";position:absolute;right:-7px;top:-9px;border:12px solid transparent;border-left:18px solid #115448;border-right:0;filter:drop-shadow(1px 0 #fff4d2)}
+.coachFocus.left .rail{transform:translate(-50%,-50%) rotate(180deg)}
+.coachFocus.sort .rail{transform:translate(-50%,-50%) rotate(90deg)}
+.coachFocus.pair .rail{width:calc(var(--length) - 18px)}
+.coachFocus.pair .rail.start{left:calc(50% - var(--length)/2 - 9px)}
+.coachFocus.pair .rail.end{left:calc(50% + var(--length)/2 + 9px)}
+.coachFocus.spread .rail.start,.coachFocus.pinch .rail.end{transform:translate(-50%,-50%) rotate(180deg)}
+.coachFocus.spread .finger:nth-last-child(2){--from:-18px;--to:calc(-1 * var(--length))}
+.coachFocus.spread .finger:last-child{--from:18px}
+.coachFocus.pinch .finger:nth-last-child(2){--to:-18px}
+.coachFocus.pinch .finger:last-child{--from:var(--length);--to:18px}
+.coachFocus.fullSwipe .rail{height:8px;box-shadow:0 0 0 5px #fff5cf,0 2px 16px #16453b80}
+.coachFocus.fullSwipe .finger svg{width:55px;height:68px;left:-24px}
+@keyframes glide{0%,25%{opacity:1;transform:translate(var(--from),var(--fy))}75%,86%{opacity:1;transform:translate(var(--to),var(--ty))}92%{opacity:0;transform:translate(var(--to),var(--ty))}93%{opacity:0;transform:translate(var(--from),var(--fy))}100%{opacity:1;transform:translate(var(--from),var(--fy))}}
+@media(prefers-reduced-motion:reduce){.learning .coachLayer *,.learning .finger:before{animation:none!important}.coachFocus:is(.path,.pair) .finger{transform:translate(var(--from),var(--fy))}}
+
+#modal.entry #dlgTitle{display:flex;align-items:center;gap:12px}
+#modal.entry .scanBtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;background:#d8eee3;border:1px solid #a7cbb9;border-radius:13px;color:var(--pine);box-shadow:none;padding:0}
+#invoiceDialog{margin:auto;width:min(415px,calc(100% - 28px));border-radius:22px}
+#invoiceDialog .actions button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;line-height:1.3;white-space:normal}
+#invoiceDialog .mint{background:#d8eee3;color:var(--pine)}
+#invoiceDialog .hint{font-size:1rem;line-height:1.55;margin-block:14px}
+#entry .purchaseCurrency{display:flex;gap:9px;min-height:44px;margin:0 0 5px;justify-content:flex-start;align-items:center}
+#entry .purchaseCurrency b{font-size:.95rem;color:var(--ink)}
+#entry .purchaseCurrency .currencySelect{display:flex;align-items:center;height:42px;min-width:88px;padding-inline:12px;justify-content:space-between;border-radius:12px;font-size:1rem}
+#entry .purchaseCurrency small{font-size:.875rem;overflow-wrap:anywhere}
+#entry .stamp.entryClock{gap:0;justify-content:flex-start}
+#entry .stamp.entryClock svg{margin-right:8px}
+#entry .stamp.entryClock select{flex:0 0 2.45ch;width:2.45ch;max-width:none;padding:0;letter-spacing:0;text-indent:0;text-align-last:center}
+#entry .stamp.entryClock span{padding:0;margin:0;font-weight:500}
+#entry .stamp input,#entry .entryClock select,#entry .fields input:not([hidden]),#entry input[name=note],#entry .currencySelect span,#entry #rawPrice,#entry .lineItem .lineCell input:not([hidden]){font-family:inherit;font-size:1rem;font-weight:450;letter-spacing:normal}
+#modal.entry #entry input:not([type=checkbox])::placeholder,#modal.entry #entry .lineItem .lineCell input::placeholder{font:inherit;font-size:1rem;color:#747e78;opacity:1}
+#entry .lineHeading{font-size:.94rem}
+#entry .lineItems{--line-cols:38px minmax(0,1.58fr) minmax(0,1fr) minmax(60px,1.1fr) minmax(42px,.65fr)}
+#entry .lineHeading>span{padding-inline:3px}
+#entry .lineHeading #unitPriceHint{font-size:inherit;padding:0}
+#entry .lineHeading #unitPriceHint svg{flex:none}
+#entry .lineHeading .lineAdd{min-height:36px}
+#entry .fields .stamp,#entry .mediaControls .stamp{height:auto;min-height:46px}
+#entry .lineItem .lineCell input:not([hidden]){height:46px}
+#entry .field>input:not([hidden]),#entry .placeControl>input{min-height:46px}
+#entry #meta:not(:empty){line-height:1.45}
+@media(max-width:355px){#entry .lineHeading{font-size:.875rem}#entry .lineHeading>span{padding-inline:1px}}
+
+#entry .entryClock .entryClockIcon{flex:none;display:flex;min-height:44px;width:42px;min-width:42px;margin-inline:-11px -2px;padding:0;align-items:center;justify-content:center;background:transparent;box-shadow:none;color:var(--pine);border:none}
+#entry .entryClock .entryClockIcon svg{margin:0}
+#entry .entryClock .entryClockIcon:active{background:var(--mint)}
+
+/* Shared hierarchy across the three tabs, calendar and record sheets. */
+:root{--page-size:1.48rem;--section-size:1.06rem;--label-size:.94rem;--sheet-size:1.35rem;--minor-size:.84rem;--heading-weight:700;--compare-check:44px}
+@media(min-width:761px){:root{--page-size:1.75rem;--section-size:1.15rem}}
+@media(max-width:354px){:root{--page-size:1.35rem;--sheet-size:1.2rem;--compare-check:38px}}
+html:not(:lang(zh)){--page-size:1.28rem}
+@media(max-width:360px){html:not(:lang(zh)){--page-size:1.16rem}}
+@media(min-width:761px){html:not(:lang(zh)){--page-size:1.55rem}}
+html body #app .bar.title h1{font-size:var(--page-size);font-weight:var(--heading-weight);line-height:1.32;letter-spacing:.015em;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+#app .bar.title{gap:8px;min-height:46px}
+#app .bar.title button{flex-shrink:0}
+#app .bar.title .orderButton{margin-left:auto}
+body dialog .dlgtitle h2,body dialog .dlgtitle h2 .tipButton{font-size:var(--sheet-size);font-weight:var(--heading-weight);line-height:1.35}
+#app .chartTitle,#app .legendTitle,#app :is(.chartTitle,.legendTitle) .tipButton,#app .chartHeading>b,#app .bar.day>h2,#app h2.day,#app .periodRow>label{
+ font-size:var(--section-size);font-weight:var(--heading-weight);line-height:1.4;letter-spacing:0;color:var(--pine)
+}
+#app .legendTitle small,#app .bar.day>small{font-size:var(--minor-size);font-weight:500;line-height:1.4;color:var(--sub)}
+#app .legendTitle{min-height:40px;margin:0 0 8px;gap:4px 8px}
+#app .chartColumns+.bar.day{min-height:40px;margin:16px 0 8px}
+#app .chartTitle{display:flex;align-items:center;padding:0;min-height:30px}
+#app .chartTitle .tipButton,#app .legendTitle .tipButton{gap:6px;min-height:40px}
+#app .row .grow strong,#app .legendName b,.dailyDetails .row .grow strong,#app .purchaseToggle strong{font-size:1rem;font-weight:var(--heading-weight);line-height:1.4}
+#app .row .amount,#app .legendHit strong,.dailyDetails .row .amount{font-size:1rem;font-weight:600;line-height:1.4}
+#app .row .grow small,#app .row .amount small,#app .legendRow small,.dailyDetails .row .grow small{font-size:var(--minor-size);line-height:1.45;font-weight:450}
+/* The date and clock use the same leading edge. Keep the full native hit areas. */
+#modal.entry #entry .media{grid-template-columns:minmax(0,1fr) clamp(132px,36%,155px);gap:10px}
+#entry .media .mediaControls{min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,1fr);gap:8px}
+#entry .mediaControls .stamp{padding-inline:8px;gap:5px;font-size:.97rem;line-height:1.35;white-space:nowrap;font-weight:450;color:var(--ink);font-variant-numeric:tabular-nums}
+#entry .mediaControls .stamp svg{width:17px;height:17px;color:#28584d;flex:none}
+#entry .stamp.entryDate input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0}
+#entry .mediaControls .entryClock{gap:0;padding-left:0}
+#entry .mediaControls .entryClock .entryClockIcon{width:35px;min-width:35px;margin:0 -6px 0 0;align-self:stretch}
+#entry .mediaControls .entryClock select{font-size:.97rem;min-height:44px}
+#entry .mediaControls .entryClock span{font-weight:500}
+#modal.entry #preview.withScan{grid-template-columns:repeat(3,minmax(0,1fr));border-color:#dadbc8}
+#modal.entry #preview .scanBtn{width:100%;min-width:0;border:0;border-left:1px solid #4439151c;border-radius:0;background:#e3edf6;color:#24577b;box-shadow:none}
+#entry #preview .photoSource{display:flex;align-items:center;justify-content:center}
+#entry #preview.filled{grid-template-rows:106px 44px}
+#entry #preview.filled .photoSource{border-top:1px solid var(--line)}
+#entry .purchaseCurrency{gap:8px;margin:0 0 4px;min-height:44px;align-items:center;flex-wrap:nowrap}
+#entry .purchaseCurrency .lineAdd,#entry .purchaseCurrency .currencySelect{background:#fffefb;color:#53645c;border:1px solid var(--line)}
+#entry .purchaseCurrency .lineAdd{border-radius:12px;padding:0;height:42px;min-height:42px;width:42px;min-width:42px;box-shadow:none;display:grid;place-items:center}
+#entry .purchaseCurrency .currencySelect{min-width:76px;flex:none;padding:0 9px;height:42px}
+#entry .purchaseCurrency .boughtTick{display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;flex:none;min-height:44px;margin:0 0 0 auto}
+#entry .purchaseCurrency input[type=checkbox],#app .tick input{margin:0}
+#entry .purchaseCurrency #shortRate{min-width:0;white-space:normal;line-height:1.2;font-variant-numeric:tabular-nums}
+#entry .purchaseCurrency b,#entry .purchaseCurrency .boughtTick,#entry .field,#entry .lineHeading,#entry .lineHeading #unitPriceHint,#entry .lineHeading #unitPriceText{font-size:var(--label-size);font-weight:650;color:var(--ink);line-height:1.35;letter-spacing:0}
+#entry .lineHeading{padding:0 1px 3px}
+#entry .lineHeading .lineName{grid-column:1/3;padding-left:10px}
+#entry .lineItems:not(.single) .lineName{grid-column:2;padding-left:5px}
+#entry .lineHeading>span:nth-child(2){padding-left:6px}
+#entry .cost{justify-content:flex-end}
+#entry #cost{font-size:1rem}
+@media(max-width:360px){
+ #modal.entry #entry .media{gap:8px;grid-template-columns:minmax(0,1fr) 128px}
+ #entry .purchaseCurrency{gap:5px}
+ #entry .purchaseCurrency .currencySelect{min-width:72px;padding-inline:7px}
+ #entry .lineItems{--line-cols:36px minmax(0,1.55fr) minmax(0,.92fr) minmax(53px,1fr) minmax(38px,.65fr)}
+ #entry .lineItems:not(.single) .lineName{padding-left:2px}
+ #entry .lineHeading>span:nth-child(2){padding-left:3px}
+}
+@media(max-width:380px){#entry .purchaseCurrency:has(#shortRate:not(:empty)) b{display:none}}
+@media(max-width:430px){html:not(:lang(zh)) #entry .purchaseCurrency b{display:none}}
+/* Make a short name and the unit price readable even for large amounts. */
+#app .pickBar .tick.pickAll{padding-left:calc((var(--compare-check) - 22px)/2 + 1px);gap:8px}
+#app .pickBar{margin:10px 0 7px}
+#app .compareRows{grid-template-columns:minmax(0,1fr);gap:9px}
+#app .compareRows .candidate{display:flex;min-width:0;padding-right:9px;align-items:center}
+#app .compareRows .tick{flex:0 0 var(--compare-check);align-self:stretch;display:grid;place-items:center;padding:0}
+#app .compareRows .thumb{margin:0;flex:none;width:48px;height:48px;border-radius:11px;min-width:0;min-height:0;padding:0}
+#app .compareRows .thumb:not(button) svg{width:24px;height:24px}
+#app .compareRows .item{display:grid;grid-template-columns:minmax(0,1fr) fit-content(49%);align-items:baseline;gap:2px 6px;min-width:0;flex:1;padding:11px 9px;border:0;white-space:normal}
+#app .compareRows .grow{grid-area:1/1;min-width:0;overflow-wrap:anywhere}
+#app .compareRows .item small{font-size:var(--minor-size);font-weight:450;line-height:1.4;color:var(--sub);overflow-wrap:anywhere}
+#app .compareRows .compareTime{grid-column:1/-1;white-space:normal;font-variant-numeric:tabular-nums}
+#app .compareRows .compareStore{grid-area:2/1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#app .compareRows .compareUnit{grid-area:2/2;text-align:right}
+#app .compareRows .amount{grid-area:1/2;max-width:100%;margin-left:auto;overflow-wrap:anywhere}
+
+#app .compareRows .editPrior{margin:0;min-width:42px;width:42px;height:44px;min-height:44px;box-shadow:none}
+@media(max-width:365px){
+ #app .compareRows .candidate{padding-right:6px}
+ #app .compareRows .thumb{width:40px;height:40px}
+ #app .compareRows .item{padding:10px 6px;column-gap:4px}
+
+ #app .compareRows .editPrior{min-width:38px;width:38px}
+}
+
+.rangeSummary{display:flex;align-items:stretch;gap:8px;min-width:0}
+.rangeSummary .selectionLine{display:flex;flex:1;min-width:0;align-items:center;justify-content:center;text-align:center;text-wrap:balance;line-height:1.4}
+.rangeSummary .savedBag{flex:0 0 46px;min-height:44px;align-self:stretch;padding:0;border-radius:13px}
+.rangeSummary .savedBag,.homeDate .dayBudget.noBudget{color:#576761;background:#eef1ef;border:1px solid #bbc6c2;box-shadow:0 2px 0 #dce1de}
+.rangeSummary .savedBag.budgetSet{background:#ffecb0;color:#604308;border-color:#d9b759;box-shadow:0 2px 0 #ead9a5}
+.rangeSummary .savedBag[aria-expanded=true]{outline:2px solid var(--pine);outline-offset:1px}
+.rangeSummary .savedBag:active{box-shadow:none;transform:translateY(1px)}
+.rangePicker .grid7 .chosen,.yearsGrid button.chosen{color:#0b473d;background:#acd9c5;box-shadow:inset 0 0 0 2px #0b473d}
+.rangePicker .grid7 .between{color:#0b473d;background:#e4f2e9}
+.rangePicker .grid7 button.budgeted:is(.chosen,.between):before{background:#925007}
+.rangePicker .manualPane .periodRow{margin:12px 0 0;gap:6px}
+.rangePicker .manualPane .rangeBudget{flex:1 1 150px;width:auto;max-width:100%}
+.rangePicker .manualPane .periodRow>label{font-weight:700;font-size:.98rem}
+.rangePicker .rangeReply:not(:empty){font-size:.9rem;text-align:right;line-height:1.5;margin-top:5px;color:var(--pine)}
+.rangePicker .savedGroup{margin:12px 0;padding-top:10px;border-top:1px solid #dedfd5}
+.rangePicker .savedGroup>b{font-size:.94rem}
+.rangePicker .savedBudgets{margin-top:7px;gap:5px;max-height:min(25vh,174px)}
+.rangePicker .savedBudgets .currentRange{background:#e4f2e9;border-color:#9bc7b8}
+.rangePicker .savedBudgets .bar{min-height:44px;padding:7px 12px}
+.rangePicker .calnote{justify-content:space-between}
+.learning .coachFocus.iconAim{box-shadow:0 0 0 2px #fff,0 0 0 6px #0b473d,0 0 0 200vmax #0626228f}
+.learning .coachFocus.typeHere.iconAim .finger{left:50%}
+.learning .coachFocus:not(.path,.pair).typeHere:not(.iconAim) .finger{left:52%;top:94%}
+.learning .coachFocus.typeHere:not(.iconAim).aimUp .finger{top:5%}
+.learning .coachFocus.typeHere:not(.iconAim) .finger:before{display:none}
+.learning .coachFocus.typeHere:not(.iconAim){animation:fieldWave 1.6s ease-out infinite}
+@keyframes fieldWave{from{box-shadow:0 0 0 1px #fffdf6,0 0 0 3px #0b473d,0 0 0 200vmax #06262293}to{box-shadow:0 0 0 1px #fffdf6,0 0 0 14px #0b473d00,0 0 0 200vmax #06262293}}
+.learning .coachFocus.look,.learning .canAdvance .coachFocus{border:2px solid #0b473d;animation:none}
+.learning #invoiceDialog{width:min(455px,100%);padding:16px}
+.learning .widgetDemo{width:min(465px,100%);padding:16px}
+.learning .coach .coachLine p{overflow-wrap:anywhere}
+
+.homeDate .dayBudget.noBudget:active{background:#e1e6e3;box-shadow:none}
+.homeDate .dayBudget.noBudget:focus-within{outline-color:var(--pine)}
+.homeDate .dayBudget.noBudget label :is(b,svg),.homeDate .dayBudget.noBudget input::placeholder{color:inherit}
+
+
+/* iPhone keyboard, safe area and native date control */
+html{-webkit-text-size-adjust:100%}
+body{overscroll-behavior-x:none}
+input,select,textarea{font-size:max(16px,1em)}
+.stamp input{-webkit-appearance:none;min-width:0;text-align:left}
+.stamp input::-webkit-date-and-time-value{text-align:left}
+#modal{max-height:calc(100dvh - env(safe-area-inset-top) - 12px)}
+@media(orientation:landscape){body{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}nav{padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))}}
+
+#entry .entryClockIcon{position:relative;overflow:hidden}
+#entry .entryClockIcon input[type=time]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0}
+#entry .entryClockIcon:focus-within{outline:2px solid var(--pine)}
+@media (pointer:coarse){#entry input:not([hidden]),#entry select,#entry .lineCell input:not([hidden]){font-size:16px}}

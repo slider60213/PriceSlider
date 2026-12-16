@@ -9,12 +9,11 @@ const md=d=>+d.slice(5,7)+'/'+d.slice(8,10), showDay=d=>english()?md(d):+d.slice
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 let data,db,tab=0,date=today(),filter=0,term=['','',''],range=period('week'),preset='week',selected=new Set(),detail=null,unit=true,month=date.slice(0,7),timer,backup,calTarget,editing=null;
 const empty=()=>({format:'price-day-1',records:[],budgets:{}});
-function notice(t){let el=modal.open?modal.querySelector('.dialogmsg')||modal.appendChild(document.createElement('div')):$('#toast');if(modal.open){el.className='dialogmsg';el.setAttribute('role','alert')}el.textContent=t;el.classList.add('up');clearTimeout(timer);timer=setTimeout(()=>el.classList.remove('up'),3100)}
+function notice(t){if(practice)return;let el=modal.open?modal.querySelector('.dialogmsg')||modal.appendChild(document.createElement('div')):$('#toast');if(modal.open){el.className='dialogmsg';el.setAttribute('role','alert')}el.textContent=t;el.classList.add('up');clearTimeout(timer);timer=setTimeout(()=>el.classList.remove('up'),3100)}
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('price-slider-v1:'+priceScope,1);r.onupgradeneeded=()=>r.result.createObjectStore('books');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function load(k){return new Promise((ok,no)=>{let r=db.transaction('books').objectStore('books').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-function persist(v){return new Promise((ok,no)=>{let tx=db.transaction('books','readwrite'),s=tx.objectStore('books');s.put(v,'user');tx.oncomplete=()=>ok();tx.onabort=tx.onerror=()=>no(tx.error)})}
-
-async function commit(v){try{await persist(v);data=v;return true}catch{notice(ui('儲存失敗，請檢查可用空間','Could not save. Check free storage.'));return false}}
+function persist(v){if(practice)throw Error('Practice is memory-only');return new Promise((ok,no)=>{let tx=db.transaction('books','readwrite'),s=tx.objectStore('books');s.put(v,'user');tx.oncomplete=()=>ok();tx.onabort=tx.onerror=()=>no(tx.error)})}
+async function commit(v){if(practice){data=v;return true}try{await persist(v);data=v;return true}catch{notice(ui('儲存失敗，請檢查可用空間或瀏覽器權限','Could not save. Check storage and browser permissions.'));return false}}
 function jpeg(src,max=1100){return new Promise((ok,no)=>{let img=new Image();img.onerror=no;img.onload=()=>{try{let ratio=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.81))}catch(err){no(err)}};img.src=src})}
 async function resetBook(){
  const old=await load('user')||empty(),book=withPriceHistory(old);
@@ -25,15 +24,15 @@ function closeBox(){endPhotoJob();modal.close();modal.innerHTML='';editing=null}
 function box(title,body,klass=''){modal.className=klass;modal.innerHTML='<div class="bar dlgtitle"><h2 id="dlgTitle">'+title+'</h2>'+ib('close','X',ui('關閉','Close'))+'</div>'+body;modal.setAttribute('aria-labelledby','dlgTitle');if(!modal.open)modal.showModal();modal.scrollTop=0}
 function confirmBox(t,msg,action,label,id='',cl='danger'){box(t,'<p>'+msg+'</p><div class="actions">'+button('close',ui('取消','Cancel'),'muted')+button(action,label,cl,id)+'</div>')}
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 0.8.5 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
- installEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 0.8.6 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ lessonMenuButton()+installEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'))}
 function pageTitle(){
- const title=detail?(detail.length===1?ui('單品歷史','Price history'):ui('多商品比價','Compare prices')):[ui('商品紀錄','Items'),viewingCatalog?ui('歷史商品','History'):ui('商品比價','Compare prices'),ui('收支狀況','Budget overview')][tab];
- return '<div class="bar title"><h1>'+title+'</h1>'+(tab===0?sortTools('home'):catalogVisible()?orderButton():tab===1&&!detail?button('catalog',ui('查看全部','View all'),'link allEntries'):'')+(detail?button('back',ic('ArrowLeft',18)+ui('返回','Back'),'muted'):tab===2?'':catalogVisible()?ib('catalog','ArrowLeft',ui('返回','Back'),'','muted'):button('new',ic('Plus',26),'gold addRecord','',ui('新增紀錄','New entry')))+'</div>';
+ const title=detail?(detail.length===1?ui('單品歷史','Price history'):ui('多商品比價','Compare prices')):[ui('商品紀錄','Items'),ui('商品比價','Compare prices'),ui('收支狀況','Budget overview')][tab];
+ return '<div class="bar title"><h1>'+title+'</h1>'+(detail?button('back',ic('ArrowLeft',18)+ui('返回','Back'),'muted'):tab===0?sortTools('home')+button('new',ic('Plus',26),'gold addRecord','',ui('新增紀錄','New entry')):tab===1?orderButton():'')+'</div>';
 }
 function render(top=true){
- if(tab!==1){viewingCatalog=false;if(filter){filter=0;selected.clear()}}
+ if(tab!==1){if(filter){filter=0;selected.clear()}}
  const pages=[ui('首頁','Home'),ui('比價','Compare'),ui('記帳','Budget')];head.innerHTML='<div class="headwrap">'+ib('preferences','GlobePS',ui('語言與幣別','Language & currency'),'','globePS')+ui('<button type="button" class="brand" data-act="profiles" aria-label="Price Slider 開發者連結" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>','<button type="button" class="brand" data-act="profiles" aria-label="Price Slider Developer links" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>')+tabOrder.map(i=>button('tab',ic(['House','ChartNoAxesCombined','Wallet'][i])+pages[i],tab===i?'active':'',i)).join('')+'</nav><div class="tools">'+ib('menu','Ellipsis',ui('帳本選單','Ledger menu'))+'</div></div>';
  app.innerHTML=(tab===0&&!detail?'':pageTitle())+
  (!detail&&tab!==0?searchBox()+(tab===1?compareFilters():''):'')+
@@ -58,12 +57,19 @@ function summary(){
  button('homeBudget',ui('<span><small>可用餘額','<span><small>Available')+(b&&b.left<0?ui(' · 超支',' · Over'):'')+'</small><strong class="'+(b&&b.left<0?'bad':'')+'">'+balance+'</strong></span>'+ic('ChevronRight',18),'budgetLink')+
  (b?'<div class="limit">'+ui('<span>預算 ','<span>Budget ')+report.budgetText+ui(' · 已用 ',' · Used ')+report.spentText+'</span></div>':covering?button('openSaved',ui('查看 ','View ')+periodText(covering.start,covering.end)+ui(' 期間預算',' budget')+ic('ChevronRight',15),'linkedBudget',covering.key):'')+'</div>'
 }
-function catalog(available){
- if(!available.length)return '<div class="quiet">'+(filter||term[1]?ui('沒有符合的歷史商品','No matching items'):ui('沒有其他歷史商品','No other items yet'))+'</div>';
- const cards=available.map(r=>{
-  return '<div class="row prior" data-row="'+r.id+'">'+rowPhotos(r)+button('prior','<span class="grow"><strong>'+esc(r.name)+'</strong><small>'+esc([r.at.slice(0,10).replaceAll('-','/'),r.shop].filter(Boolean).join(' · '))+'</small></span><span class="amount">'+recordCash(r)+'<small>'+esc(r.spec||ui('單價','Unit price'))+'</small></span>','item',r.id)+ib('edit','Pencil',ui('編輯 ','Edit ')+r.name+' · '+r.at.slice(0,10),r.id,'quick editPrior')+'</div>'
- }).join('');
- return '<div class="rows">'+cards+'</div>'
+function compareRow(r){
+ const checked=selected.has(key(r)),stamp=r.at.slice(0,10).replaceAll('-','/');
+ const title=esc(r.name),desc=[r.spec,r.shop||r.place].filter(Boolean).join(' · ');
+ const subtitle=[stamp,r.at.slice(11,16)].filter(Boolean).join(' · ');
+ const price=recordCash(r),original=originalCash(r);
+ const caption=price!==original?original:r.qty>1?ui('單價','Unit price')+' × '+r.qty:ui('單價','Unit price');
+ const check='<label class="tick"><input type="checkbox" data-pick="'+r.id+'" aria-label="'+ui('勾選 ','Select ')+esc([r.name,r.spec,subtitle].filter(Boolean).join(' '))+'" '+(checked?'checked':'')+'></label>';
+ const picture=rowPhotos(r)||thumbnail(r);
+ const name='<span class="grow"><strong>'+title+'</strong></span>';
+ const meta=(desc?'<small class="compareStore">'+esc(desc)+'</small>':'')+'<small class="compareTime">'+esc(subtitle)+'</small>';
+ const amount='<span class="amount">'+esc(price)+'</span><small class="compareUnit">'+esc(caption)+'</small>';
+ const edit=ib('edit','Pencil',ui('編輯 ','Edit ')+r.name+' · '+stamp,r.id,'quick editPrior');
+ return '<div class="row prior candidate'+(checked?' selected':'')+'" data-row="'+r.id+'">'+check+picture+button('single',name+amount+meta,'item',r.id)+edit+'</div>'
 }
 function searchBox(){
  return '<div class="search">'+ic('Search',21)+ui('<input type="search" id="query" placeholder="搜尋商品、商店或附註" aria-label="搜尋商品、商店或附註" value="','<input type="search" id="query" placeholder="Search items, stores or notes" aria-label="Search items, stores or notes" value="')+esc(term[tab])+'"></div>'
@@ -106,16 +112,15 @@ function editor(id,copy=false){
  ui('<div class="field">數量<div class="step">','<div class="field">Quantity<div class="step">')+ib('less','Minus',ui('減少數量','Decrease quantity'))+ui('<input name="qty" aria-label="數量" inputmode="numeric" maxlength="4" required value="','<input name="qty" aria-label="Quantity" inputmode="numeric" maxlength="4" required value="')+val.qty+'">'+ib('more','Plus',ui('增加數量','Increase quantity'))+'</div></div>'+
  ratePanel()+field(ui('商店','Store'),'shop',val.shop,ui('例：全聯中壢店','e.g. Market'),'maxlength="80"')+locationField(val)+'</div>'+
  field(ui('附註','Notes'),'note',val.note,ui('例：第二瓶同價','e.g. Two for one'),'maxlength="1000"')+
- '<div class="bar cost"><label><input type="checkbox" name="bought" '+(val.bought?'checked':'')+ui('> 已購買</label><strong id="cost"></strong></div>','> Bought</label><strong id="cost"></strong></div>')+
+ '<div class="bar cost"><label class="boughtTick"><input type="checkbox" name="bought" '+(val.bought?'checked':'')+ui('> 已購買</label><strong id="cost"></strong></div>','> Bought</label><strong id="cost"></strong></div>')+
  '<div class="actions">'+(r&&!copy?ib(r.receipt?'askReceipt':'askDelete','Trash2',r.receipt?merchantText('deleteAll'):ui('刪除紀錄','Delete entry'),id,'bad'):button('close',ui('取消','Cancel'),'muted'))+'<button type="submit" class="save">'+(r&&!copy?ui('儲存變更','Save changes'):ui('儲存紀錄','Save entry'))+'</button></div></form>','entry');
- let form=$('#entry'),f=form.elements;bindClock24(form);form.querySelectorAll('#cam,#album').forEach(el=>el.onchange=e=>appendPhotos(e,form));
- bindEntryCalendar(form);preview();bindBasket(form,original,chosen);const amountForRecord=attachFx(form,val,copy);setupSuggestions(form);bindLocation(form,val);
+ let form=$('#entry'),f=form.elements;bindClock24(form);bindEntryCalendar(form);preview();bindBasket(form,original,chosen);const amountForRecord=attachFx(form,val,copy);setupSuggestions(form);bindLocation(form,val);
 
  form.onsubmit=async e=>{e.preventDefault();if(!editing||editing.busy)return;
  const purchase=assemblePurchase(form,original,amountForRecord);if(!purchase)return;const {rec,v}=purchase;
  if(!validBackup(v))return notice(ui('請檢查日期、時間、數量和金額','Check the date, time, quantity and amount'));
  form.querySelector('.save').disabled=true;if(await commit(v)){closeBox();selected.clear();if(tab===0&&r&&!copy&&!inHome(r.at.slice(0,10))){update();notice(ui('已儲存變更','Changes saved'));return}if(tab===0){const savedDay=rec.at.slice(0,10);if(!inHome(savedDay)){date=homeEnd=savedDay;month=date.slice(0,7);syncAccount(date,homeEnd)}filter=0;term[0]=''}else if(tab===1){term[1]=v.records.find(x=>x.id===chosen?.id)?.name||rec.name;detail=null}render();notice(ui('已儲存至我的帳本','Entry saved'))}else form.querySelector('.save').disabled=false};
-
+ $('#cam').onchange=$('#album').onchange=e=>appendPhotos(e,form);
 }
 // Keep the first image in the original field for old backups and web compatibility.
 function pictures(r){r=photoOwner(r);return r.photo?[r.photo,...(r.extraPhotos||[])]:[]}
@@ -134,10 +139,12 @@ function preview(){
  frame.classList.toggle('filled',!!count);
  frame.setAttribute('role','group');
  frame.setAttribute('aria-label',count?ui('商品照片預覽','Photo preview'):ui('加入商品照片','Add photos'));
- const size=count?21:30;
+ const size=count?21:26;
+ const canScan=!editing.id;
+ frame.classList.toggle('withScan',canScan);
  frame.innerHTML=(count?button('showPhotos',mosaic(photos),'photoGrid','',ui('瀏覽 ','View  ')+count+ui(' 張照片','  photos')):'')+
     button('cam',ic('Camera',size),'photoSource','',count?ui('加拍照片','Take another photo'):ui('拍照','Camera'))+
-    button('album',ic('Images',size),'photoSource','',count?ui('從相簿追加照片','Add from library'):ui('從相簿選擇','Photo library'));
+    (canScan?invoiceButton(size):'')+button('album',ic('Images',size),'photoSource','',count?ui('從相簿追加照片','Add from library'):ui('從相簿選擇','Photo library'));
  for(const b of frame.querySelectorAll("button"))b.disabled=!!editing.busy;
  frame.setAttribute("aria-busy",String(!!editing.busy));
 }
@@ -147,8 +154,9 @@ function photoMessage(text,kind=''){
  meta.dataset.kind=kind;
  meta.textContent=text;
 }
-function endPhotoJob(){if(editing)editing.busy=false}
-function choosePhotos(source){
+function endPhotoJob(){if(editing){editing.cancelScan?.();editing.busy=false}}
+function choosePhotos(source,scanning=false){
+ if(scanning)return scanWebPhoto(source)
  if(editing&&!editing.busy)$('#'+source).click()
 }
 async function appendPhotos(event,form){
@@ -253,13 +261,13 @@ function browsePhotos(id){
 }
 function candidates(){return groups(filteredRecords())}
 function compare(){
- if(catalogVisible()){const all=filteredRecords().sort(recent);if(oldestFirst)all.reverse();return '<div id="historyResults">'+catalog(all)+'</div>'}let gs=candidates();const u=basis(gs),count=selected.size;
+ const records=filteredRecords().sort(recent);if(oldestFirst)records.reverse();
+ const gs=groups(records),count=selected.size;
  const all=gs.length>0&&count===gs.length;
  const toggle=gs.length?'<label class="tick pickAll"><input id="pickAll" type="checkbox" '+(all?'checked':'')+ui('><span>全選</span></label>','><span>Select all</span></label>'):'';
  const clearSome=count&&!all?button('clear',ui('全不選','Deselect all'),'link'):'';
  return '<div class="bar day pickBar'+(clearSome?' partial':'')+'"><div>'+toggle+clearSome+ui('</div><b><span>候選商品 · </span>','</div><b><span>Matches · </span>')+gs.length+ui(' 款</b></div>',' items</b></div>')+
- (gs.length?'<div class="rows">'+gs.map(g=>{let r=g[0],on=selected.has(key(r)),v=candidateCash(r,u);
- return '<div data-row="'+r.id+'" class="row candidate '+(on?'selected':'')+ui('"><label class="tick"><input aria-label="勾選 ','"><label class="tick"><input aria-label="Select ')+esc(r.name+' '+r.spec)+'" type="checkbox" data-pick="'+r.id+'" '+(on?'checked':'')+'></label>'+button('single','<span class="grow"><strong>'+esc(r.name)+'</strong><small>'+esc([r.spec,originalCash(r),g.length+ui(' 筆',' entries')].filter(Boolean).join(' · '))+'</small></span><span class="amount">'+v+'<small>'+(u?unitLabel(u,'short'):ui('最近單價','Latest price'))+'</small></span>','item',r.id)+ib('group','EllipsisVertical',ui('查看商品紀錄','View entries'),r.id,'more')+'</div>'}).join('')+'</div>':blank(ui('找不到商品','No items found'),'new',ui('新增紀錄','New entry')))+
+ (records.length?'<div class="rows compareRows">'+records.map(compareRow).join('')+'</div>':blank(ui('找不到商品','No items found')))+
  '<div class="sticky"><button class="compare full" data-act="compare" '+(!count?'disabled':'')+'>'+ic('ChartSpline')+ui('一起比價（','Compare (')+count+ui('）</button></div>',')</button></div>')
 }
 function groupBox(id){let r=data.records.find(x=>x.id===id),g=groups(data.records).find(g=>key(g[0])===key(r));if(g.length===1)return actions(id);
@@ -631,7 +639,7 @@ const comparison=(()=>{
    prices=price;
    if(!z.frame)z.frame=requestAnimationFrame(()=>redraw(z))
  }
- function endChart(cancel){
+ function endChart(cancel){if(practice?.chart&&zoom?.moved){const delta=spanOf(view)-spanOf(zoom.saved);if(({spread:delta>=0,right:delta!==0,pinch:delta<=0,twice:true})[practice.step.motion])cancel=true}
    const z=zoom;if(!z)return;
    zoom=null;cancelAnimationFrame(z.frame);
    if(!z.moved)return;
@@ -669,7 +677,7 @@ const comparison=(()=>{
    const list=row.parentElement;
    const id=+row.dataset.series,idx=order.indexOf(id);
    const a=g={row,id,idx,target:idx,list,x:p.clientX,y:p.clientY,py:p.clientY,dx:0,mode:'wait',pointer:e.pointerId,scroll:scrollY};
-   if(order.length>1)a.timer=setTimeout(()=>{
+   if(practice&&practice.step.motion!=='sort')return;if(order.length>1)a.timer=setTimeout(()=>{
      if(g!==a||a.mode!=='wait'||!row.isConnected||Math.abs(scrollY-a.scroll)>6)return;
      a.mode='drag';suppress=true;
      a.nodes=Array.from(list.children);
@@ -724,7 +732,7 @@ const comparison=(()=>{
      a.row.classList.toggle('armed',allowed&&Math.abs(dx)>=46)
    }
  }
- function finish(cancel=false){
+ function finish(cancel=false){if(practice&&g?.mode==='swipe'&&!['left','right'].includes(practice.step.motion))cancel=true;
    const a=g;if(!a)return;
    g=null;clearTimeout(a.timer);cancelAnimationFrame(a.frame);
    if(a.mode==='wait'||!a.row.isConnected)return;
@@ -772,7 +780,7 @@ const comparison=(()=>{
    if(suppress&&e.detail&&e.target.closest('.legendList')){suppress=false;e.preventDefault();e.stopImmediatePropagation();return}
    if(e.target.closest('#pricePlot')&&!e.target.closest('button')){
      const now=performance.now();
-     if(lastTap&&now-lastTap.time<350&&Math.hypot(lastTap.x-e.clientX,lastTap.y-e.clientY)<38)apply(...origin);
+     if(practice?.chart&&practice.step.motion!=='twice')return;if(lastTap&&now-lastTap.time<350&&Math.hypot(lastTap.x-e.clientX,lastTap.y-e.clientY)<38){apply(...origin);if(practice)practice.reset=true;}
      else lastTap={time:now,x:e.clientX,y:e.clientY}
      return
    }
@@ -794,15 +802,15 @@ const comparison=(()=>{
    if(j>i)row.nextElementSibling.after(row);else row.previousElementSibling.before(row);
    row.querySelector('.legendHit').focus()
  });
- return {panel,dialog,apply,tipButton,range:()=>span,all:()=>full.slice(),reset:()=>apply(...full)}
+ return {panel,dialog,apply,tipButton,saveChart(){const values=[owner,span,full,order,view,limits,origin,prices,priceLimits,unitKey],h=[...hidden],l=[...lit];return ()=>{finish(true);cancelChart();lastTap=null;[owner,span,full,order,view,limits,origin,prices,priceLimits,unitKey]=values;hidden.clear();lit.clear();h.forEach(x=>hidden.add(x));l.forEach(x=>lit.add(x))}},viewport:()=>({start:view[0],width:view[1]-view[0],busy:!!zoom}),range:()=>span,all:()=>full.slice(),reset:()=>apply(...full)}
 })();
 
-function priceBack(){
+function priceBack(){const scan=$('#invoiceDialog[open]');if(practice){endPractice();return true}if(scan){scan.close();return true}
  const fx=document.querySelector('#fxPanel[open]');if(fx){fx.close();return true}
  const child=document.querySelector('#entryCalendar[open]');if(child){child.close();return true}
  if(document.querySelector('#pinMap[open]')){document.querySelector('#pinMap').close();return true}
  if(photoViewer){photoViewer.dismiss();return true}
- if(modal.open){if(modal.querySelector('[aria-expanded=true]'))document.activeElement.blur();else closeBox();return true}
+ if(modal.open){if(modal.querySelector('.savedBag[aria-expanded=true]'))resetRangeTools(modal.querySelector('.rangePicker'));else if(modal.querySelector('[aria-expanded=true]'))document.activeElement.blur();else closeBox();return true}
  if(detail){detail=null;render();return true}
  if(term[tab]){term[tab]='';selected.clear();render();return true}
  if(tab!==0){tab=0;render();return true}
@@ -854,12 +862,12 @@ document.addEventListener('click',async e=>{
  case 'tab':switchTab(+id);break;
  case 'preferences':preferencesBox();break;
  case 'menu':toolsMenu();break;
- case 'installGuide':closeBox();openInstallGuide(false);break;
+ case 'installGuide':closeBox();openInstallGuide(false);break;case 'scanReceipt':scanDialog();break;case 'learn':lessonMenu();break;case 'manual':lessonManual();break;case 'exercise':startPractice(+id);break;
  case 'profiles':profilesBox();break;
  case 'openProfile':followProfile(e,b);break;
  case 'close':closeBox();break;
 
- case 'help':showUsage();break;
+ case 'help':showUsage();modal.querySelector('.dlgtitle').insertAdjacentHTML('afterend',manualButton());break;
 
  case 'export':saveFile();break;
  case 'import':$('#restore').click();break;
@@ -897,9 +905,9 @@ case 'edit':editor(id);break;
  case 'range':if(id==='custom')periodBox(false);else{preset=id;range=period(id);update()}break;
  case 'rangeEdit':periodBox(false);break;
  case 'pickrange':{let el=b.nextElementSibling;try{el.showPicker()}catch{el.focus();el.click()}break}
- 
+
  case 'homeBudget':if(data.budgets[homeKey()]==null){$('.dayBudget input').focus()}else{tab=2;term[2]='';syncAccount(date,homeEnd);render()}break;
- case 'catalog':viewingCatalog=!viewingCatalog;render();break;
+
  case 'prior':{let r=data.records.find(v=>v.id===id);if(!r)break;tab=1;selected.clear();showHistory(new Set([key(r)]));break}
  case 'listKey':case 'listDir':changeSorting(b);break;case 'chartPage':turnChartPage(b);break;case 'spendGroup':showSpending(id);break;case 'ledgerDays':daysBox();break
  }
@@ -921,8 +929,8 @@ function followProfile(event,link){
 }
 
 // Catalog ordering never mutates records, comparison charts or the home preview.
-let viewingCatalog=false;
-const catalogVisible=()=>viewingCatalog&&tab===1&&!detail;
+
+
 let oldestFirst=false;
 const listPreference='price-slider.list.oldest:'+priceScope;
 try{oldestFirst=localStorage.getItem(listPreference)==='1'}catch{}
@@ -932,7 +940,7 @@ function orderButton(){
  return button('sortList','<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths+'"/></svg><span>'+label+'</span>','orderButton','',ui('依時間排序，','Sort by date, ')+label+ui('，點按改為','. Switch to ')+next)
 }
 function toggleOrder(el){
- if(!catalogVisible())return;
+ if(tab!==1||detail)return;
  oldestFirst=!oldestFirst;
  try{localStorage.setItem(listPreference,oldestFirst?'1':'0')}catch{}
  const keyboard=el.matches(':focus-visible');
@@ -974,8 +982,8 @@ function homeDateButton(title){
  }
  return ui('<button type="button" class="calendarButton" data-act="date" aria-haspopup="dialog" aria-controls="modal" aria-label="選擇日期，','<button type="button" class="calendarButton" data-act="date" aria-haspopup="dialog" aria-controls="modal" aria-label="Select dates, ')+label+'">'+ic('CalendarDays',21)+caption+ic('ChevronDown',17)+'</button>'
 }
-function homeRows(shown){
- if(date===homeEnd)return '<div class="rows">'+receiptRows(shown)+'</div>';
+function homeRows(shown,groupByDay=date!==homeEnd){
+ if(!groupByDay)return '<div class="rows">'+receiptRows(shown)+'</div>';
  const perDay=new Map();
  for(const r of shown){const d=r.at.slice(0,10);if(!perDay.has(d))perDay.set(d,[]);perDay.get(d).push(r)}
  return Array.from(perDay,([d,rows])=>'<div class="bar dayGroup"><b>'+periodText(d,d)+'</b><small>'+sumCash(rows.filter(r=>r.bought))+'</small></div><div class="rows">'+receiptRows(rows)+'</div>').join('')
@@ -1019,14 +1027,14 @@ function calendarBudgets(kind,first,offset){
 }
 function calendarHelp(kind){
  if(kind==='entry')return guideLines('day','year');
- return kind==='chart'?guideLines('day','drag','year','priceDot'):guideLines('day','drag','year','spentDot','budgetMark')
+ return kind==='chart'?guideLines('day','drag','year','priceDot'):[...guideLines('day','drag','year','spentDot','budgetMark'),budgetTip(),bagTip()]
 }
 function calendar(kind='home',values=[date,homeEnd],m=month){
  const [a,b]=values;
  const all=kind==='chart'?button('chartReset',calText('全部日期','All dates','全部日期','全期間','전체 기간'),'link'):button('dateSet',ui('回到今天','Today'),'link',today());
- const budgets=(kind==='home'||kind==='account')&&Object.keys(data.budgets).length?button('savedPeriods',budgetBag(),'savedBag','',ui('已設預算','Saved budgets')):'';
+ const budgets=(kind==='home'||kind==='account')?button('savedPeriods',budgetBag(),'savedBag'+(Object.hasOwn(data.budgets,a+'/'+b)?' budgetSet':''),'',bagLabel(a,b)).replace('<button ','<button aria-expanded="false" '):'';
  const manual=button('manualDates',ic('CalendarRange',17)+(kind==='entry'?ui('日期','Date'):ui('起訖日期','Date range')),'link');
- return '<div class="calendar rangePicker" data-kind="'+kind+'" data-month="'+m+'" data-a="'+a+'" data-b="'+b+'"><div class="selectionLine" role="status">'+rangeCaption(a,b)+'</div><div class="manualPane"></div><div class="monthPane">'+calendarContent(m,a,b,kind)+'</div><div class="bar calnote">'+all+budgets+manual+'</div></div>'
+ return '<div class="calendar rangePicker" data-kind="'+kind+'" data-month="'+m+'" data-a="'+a+'" data-b="'+b+'"><div class="rangeSummary">'+budgets+'<div class="selectionLine" role="status">'+rangeCaption(a,b)+'</div></div><div class="manualPane"></div><div class="monthPane">'+calendarContent(m,a,b,kind)+'</div><div class="bar calnote">'+all+manual+'</div></div>'
 }
 function dateDialog(){openCalendar('home')}
 function periodBox(forHome){openCalendar(forHome?'home':'account')}
@@ -1047,6 +1055,11 @@ function openCalendar(kind,field){
 }
 function bindEntryCalendar(form){
  const input=form.elements.date,label=input.closest('.stamp');
+ const display=document.createElement('span');
+ label.classList.add('entryDate');
+ display.setAttribute('aria-hidden','true');label.append(display);
+ const reflect=()=>display.textContent=input.value.replaceAll('-','/');
+ input.addEventListener('change',reflect);input.addEventListener('input',reflect);reflect();
  input.setAttribute('aria-haspopup','dialog');
  label.onclick=e=>{e.preventDefault();openCalendar('entry',input)};
  input.onkeydown=e=>{if(['Enter',' ','ArrowDown'].includes(e.key)){e.preventDefault();openCalendar('entry',input)}}
@@ -1074,9 +1087,9 @@ function chooseDates(p,a,b=a,show=a){
    if(!p.closest('dialog'))return applyHome(a,b);
    date=a;homeEnd=b;month=a.slice(0,7);syncAccount(a,b);update()
  }
- p.dataset.a=a;p.dataset.b=b;
+ p.dataset.a=a;p.dataset.b=b;paintRangeBag(p,a,b);
  p.querySelector('.selectionLine').textContent=rangeCaption(a,b);
- p.querySelector('.manualPane').replaceChildren();
+ resetRangeTools(p);
  drawMonth(p,show.slice(0,7));
  const dlg=p.closest('dialog');if(dlg)dlg.scrollTop=0
 }
@@ -1091,7 +1104,7 @@ function showYears(p,start){
 }
 function manualCalendar(p){
  const pane=p.querySelector('.manualPane');
- if(pane.firstChild){pane.replaceChildren();return}
+ if(pane.querySelector('#periodForm')){resetRangeTools(p);return}resetRangeTools(p);
  drawMonth(p,p.dataset.month);
  const single=p.dataset.kind==='entry';
  const labels=single?[ui('日期','Date')]:[ui('開始日期','Start date'),ui('結束日期','End date')];
@@ -1140,13 +1153,11 @@ function calendarActions(){
      case 'dateSet':chooseDates(p,id);break;
      case 'manualDates':manualCalendar(p);break;
      case 'chartReset':{const pair=comparison.all();chooseDates(p,...pair,pair[1]);break}
-     case 'savedPeriods':{
-       const pane=p.querySelector('.manualPane');
-       if(pane.querySelector('.savedBudgets'))pane.replaceChildren();
-       else pane.innerHTML='<div class="menu savedBudgets">'+Object.entries(data.budgets).reverse().map(([k,v])=>button('calBudget','<span>'+periodText(...k.split('/'))+'</span><b>'+budgetCash(data,k)+'</b>','bar',k)).join('')+'</div>';
-       break
-     }
-     case 'calBudget':chooseDates(p,...id.split('/'));break;
+     case 'savedPeriods':
+       if(!p.closest('dialog')){openCalendar('home');rangeTools(modal.querySelector('.rangePicker'));break}
+       if(p.querySelector('.rangeBudget'))resetRangeTools(p);else rangeTools(p);
+       break;
+     case 'calBudget':chooseDates(p,...id.split('/'));rangeTools(p);break;
      default:return
    }
    e.stopImmediatePropagation()
@@ -1188,10 +1199,8 @@ function askBudgetRemoval(row){
    row.remove();
    if(picker){
      drawMonth(picker,picker.dataset.month);
-     if(!list.childElementCount){
-       list.remove();
-       picker.querySelector('.savedBag')?.remove()
-     }
+     if(picker.dataset.a+'/'+picker.dataset.b===key)rangeTools(picker,false,ui('已清除','Cleared')+periodBudgetName());
+     else if(!list.childElementCount)list.closest('.savedGroup')?.remove();
    }else if(!list.childElementCount)closeBox();
    update()
  };
@@ -1238,7 +1247,7 @@ function attachRangePicker(){
  function paint(g){
    const [a,b]=[g.anchor,g.end].sort();
    const line=g.picker.querySelector('.selectionLine');
-   line.textContent=rangeCaption(a,b);
+   line.textContent=rangeCaption(a,b);paintRangeBag(g.picker,a,b);
    g.picker.querySelectorAll('.grid7 button').forEach(el=>{
      const d=el.dataset.id;
      el.classList.remove('chosen','fromDay','toDay','between');
@@ -1274,7 +1283,7 @@ function attachRangePicker(){
    if(g.picker.hasPointerCapture(g.id))g.picker.releasePointerCapture(g.id);
    g.picker.classList.remove('dragging');
    if(abort||!g.picker.contains(hit(e))){
-     drawMonth(g.picker,g.picker.dataset.month);
+     drawMonth(g.picker,g.picker.dataset.month);paintRangeBag(g.picker,g.picker.dataset.a,g.picker.dataset.b);
      g.picker.querySelector('.selectionLine').textContent=rangeCaption(g.picker.dataset.a,g.picker.dataset.b);return
    }
    chooseDates(g.picker,g.anchor,g.end,g.end)
@@ -1300,21 +1309,20 @@ attachRangePicker();
 function quickBudget(){
  const key=homeKey(),amount=displayBudget(data,key),code=preferences.currency,name=budgetName();
  const bag=budgetBag();
- return '<form class="dayBudget" autocomplete="off"><label>'+bag+'<span><small><b>'+code+'</b></small><input aria-label="'+name+' ('+code+')" enterkeyhint="done" inputmode="decimal" name="dayAmount" maxlength="11" placeholder="—" value="'+(Number.isFinite(amount)?amount/100:'')+'"></span></label>'+
+ return '<form class="dayBudget'+(Object.hasOwn(data.budgets,key)?'':' noBudget')+'" autocomplete="off"><label>'+bag+'<span><small><b>'+code+'</b></small><input aria-label="'+name+' ('+code+')" enterkeyhint="done" inputmode="decimal" name="dayAmount" maxlength="11" placeholder="—" value="'+(Number.isFinite(amount)?amount/100:'')+'"></span></label>'+
  ui('<button type="submit" aria-label="儲存','<button type="submit" aria-label="Save')+name+ui('" title="儲存','" title="Save')+name+'">'+ic('Check',20)+'</button></form>';
 }
-function bindQuickBudget(){
- const form=$('.dayBudget');
+function bindQuickBudget(form=$('#app .dayBudget'),picker=null){
  if(!form)return;
  const account=form.classList.contains('periodBudget');
- const [d,end]=account?range:[date,homeEnd],key=d+'/'+end;
+ const [d,end]=picker?[picker.dataset.a,picker.dataset.b]:account?range:[date,homeEnd],key=d+'/'+end;
  const field=form.elements.dayAmount,initial=data.budgets[key],title=account?periodBudgetName():budgetName();
  form.dataset.day=key;
  const code=form.dataset.code||preferences.currency;
  const missing=Number.isNaN(displayBudget(data,key,code));
  const emptyHint=account?field.placeholder:'—';
  const fallback=missing?String(initial/100):emptyHint;
- const draftKey=[account?'account':'home',key,code].join('|');
+ const draftKey=[picker?'calendar':account?'account':'home',key,code].join('|');
  const draft=pendingBudget?.get(draftKey);
  if(draft&&draft.initial===initial&&draft.currency===budgetCode(data,key))field.value=draft.value;
  field.maxLength=14;
@@ -1342,12 +1350,22 @@ function bindQuickBudget(){
    e.preventDefault();if(form.dataset.busy)return;
    const value=field.value.trim(),p=cents(value);
    if((!value&&initial===undefined)||field.value===field.defaultValue){field.value=field.defaultValue;mark();field.blur();return}
-   if(value&&!Number.isFinite(p)){field.focus();notice(guideLines('validAmount')[0]);return}
+   if(value&&!Number.isFinite(p)){
+     field.focus();if(picker)picker.querySelector('.rangeReply').textContent=guideLines('validAmount')[0];else notice(guideLines('validAmount')[0]);return
+   }
    const next=changeBudget(data,d,end,value?p:null,code);
    form.dataset.busy='1';field.readOnly=true;
    if(await commit(next)){
      pendingBudget?.delete(draftKey);
-     if(form.isConnected&&((!account&&homeKey()===key&&tab===0)||(account&&range.join('/')===key&&tab===2))){
+     if(picker){
+       for(const k of pendingBudget?.keys()||[])if(k.split('|')[1]===key)pendingBudget.delete(k);
+       if(form.isConnected&&picker.dataset.a+'/'+picker.dataset.b===key){
+         field.blur();
+         drawMonth(picker,picker.dataset.month);
+         rangeTools(picker,false,value?ui('已儲存 ','Saved ')+formatCash(p,code):ui('已清除','Cleared')+title);
+       }
+       update();queueLesson()
+     }else if(form.isConnected&&((!account&&homeKey()===key&&tab===0)||(account&&range.join('/')===key&&tab===2))){
         if(!account)syncAccount(d,end);field.blur();field.defaultValue=field.value=value?String(p/100):'';mark();update();
         notice(value?title+ui('已儲存 ','Saved ')+formatCash(p,code):ui('已清除','Cleared')+title)
      }else if(app.querySelector('.dayBudget')?.dataset.day===key)update();
@@ -1408,13 +1426,16 @@ function entryClock24(value){
    }
    return '<select id="'+id+'" aria-label="'+label+'">'+options+'</select>'
  };
- return '<div class="stamp entryClock" dir="ltr">'+ic('Clock3',18)+
+ return '<div class="stamp entryClock" dir="ltr">'+'<label class="entryClockIcon">'+ic('Clock3',18)+'<input type="time" aria-label="'+teach('選擇時間|Choose time|选择时间|時刻を選択|시간 선택')+'"></label>'+
   '<input type="hidden" name="time" value="'+esc(value.slice(0,5))+'">'+part('clockHour',24,hours)+
   '<span aria-hidden="true">:</span>'+part('clockMinute',60,minutes)+'</div>'
 }
 function bindClock24(form){
  const time=form.elements.time,h=form.querySelector('#clockHour'),m=form.querySelector('#clockMinute');
+ const picker=form.querySelector('.entryClockIcon input')
+ picker.onchange=()=>{time.value=picker.value;time.dispatchEvent(new Event('change',{bubbles:true}))}
  const sync=()=>{
+   picker.value=time.value
    h.value=time.value.slice(0,2);m.value=time.value.slice(3,5)
  };
  const write=e=>{
@@ -1612,19 +1633,18 @@ function setupSuggestions(form,line=null,suffix='') {
 }
 
 // Buttons and horizontal gestures use the same page transition.
-// Buttons and horizontal gestures use the same page transition.
 const tabOrder=[2,0,1];
 let pendingBudget=null;
 function switchTab(next){
  if(!tabOrder.includes(next))return;
- viewingCatalog=false;tab=next;detail=null;render()
+ tab=next;detail=null;render()
 }
 
 function attachTabSwipe(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let gesture=null,animation=null,ignoreClick=false;
  const excluded='#pricePlot,.legendList,dialog,nav,input,textarea,select,label,[contenteditable],.rangePicker,.dayBudget,.search,.entryChoices,.photoStage,.rowPhotos,.stamp,.dateField';
- const blocked=()=>modal.open||photoViewer||!!document.querySelector('dialog[open]');
+ const blocked=()=>(!!practice&&!practice.step?.slide)||modal.open||photoViewer||!!document.querySelector('dialog[open]');
  function settle(offset){
    app.style.transform='';
    if(!offset||reduced.matches||!app.animate)return;
@@ -1638,7 +1658,7 @@ function attachTabSwipe(){
  function begin(e){
    ignoreClick=false;
    if(gesture){cancel();return}
-   if(!(e.target instanceof Element)||e.button!==0||!e.isPrimary||blocked()||e.target.closest(excluded))return;
+   if(!(e.target instanceof Element)||e.button!==0||!e.isPrimary||blocked()||(!practice?.step?.slide&&e.target.closest(excluded)))return;
    if(animation)animation.cancel();
    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,from:tab,locked:false,shift:0,scroll:scrollY};
  }
@@ -1670,7 +1690,7 @@ function attachTabSwipe(){
      settle(g.shift);return
    }
    app.style.transform='';
-   switchTab(dest);
+   if(practice&&((dx>0)!==(practice.step.motion==='right'))){settle(g.shift);retryExercise();return}switchTab(dest);
    settle(Math.sign(-dx)*Math.min(innerWidth*.26,110))
  }
  document.addEventListener('pointerdown',begin);
@@ -1687,8 +1707,6 @@ function attachTabSwipe(){
  document.addEventListener('visibilitychange',cancel)
 }
 attachTabSwipe();
-
-
 
 // Keep typing, active chart gestures and the open calendar intact during a background refresh.
 let interacting=false;
@@ -1805,11 +1823,18 @@ function bindBasket(form,original,chosen){
  const rate=hint.querySelector('#shortRate');
  exchange.append(currency,rate);
  rate.onclick=()=>hint.click();
- form.querySelector('.cost').insertBefore(exchange,form.querySelector('#cost'));
+ exchange.insertAdjacentHTML('afterbegin','<b>'+ui('幣別','Currency')+'</b>');wrap.append(exchange);
  head.innerHTML='<button type="button" class="lineAdd" aria-label="'+merchantText('lineAdd')+'">'+ic('Plus',20)+'</button><span>'+labels[0]+'</span><span>'+labels[1]+'</span>';
  const qtyLabel=document.createElement('span');qtyLabel.textContent=english()?'Qty':labels[3];
  if(english())hint.querySelector('span').textContent='Price';
  head.append(hint,qtyLabel);
+ const addButton=head.querySelector('.lineAdd');
+ exchange.prepend(addButton);
+ exchange.append(form.querySelector('.boughtTick'));
+ rate.setAttribute('role','button');
+ rate.tabIndex=0;
+ rate.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hint.click()}};
+ head.firstElementChild.classList.add('lineName');
  base.innerHTML='<button type="button" class="lineRemove">'+ic('Minus',18)+'</button>';
  const keys=['product','spec','price','qty'];
  const examples=[['鮮奶','Milk','鲜奶','牛乳','우유'][languageIndex(preferences.language)],'1 L','79','1'];
@@ -1870,11 +1895,11 @@ function bindBasket(form,original,chosen){
    };
    return line
  }
- head.querySelector('.lineAdd').onclick=()=>{
+ addButton.onclick=()=>{
    const created=add(lines.length);sync();
    created.product.focus({preventScroll:true});created.el.scrollIntoView({block:'nearest'})
  };
- add(0,original[0]);
+ form.replaceInvoiceLines=items=>{while(lines.length>1){const removed=lines.pop();removed.detach?.();removed.el.remove()}items.forEach((x,i)=>{const l=i?add(i):lines[0];l.product.value=x.name;l.qty.value=x.qty;l.price.value=String(x.price/100);l.spec.value=''});sync()};add(0,original[0]);
  for(const r of original.slice(1))add(lines.length,r);
  sync();
  const target=chosen&&lines.find(l=>l.id===chosen.id);
@@ -2409,6 +2434,7 @@ function mapLinkReady(id,result){
 }
 function mapUrl(text){return String(text).slice(0,5000).match(/https:\/\/[^\s<>"，。]+/i)}
 function splitMapName(value){
+ const postal=postalPlace(value);if(postal)return postal;
  const full=value.trim().replace(/^台灣(?=\d{3})/,'');
  const match=full.match(/^((?:[0-9]{3,6}\s*)?(?:台灣|臺灣)?[\u3400-\u9fff]{2,4}[縣市].{0,75}?(?:路|街|道|巷|弄|段|里|村|區|鄉|鎮|市)[^號]{0,25}?[0-9０-９]+(?:[-之][0-9０-９]+)?號(?:之\d+)?(?:\s*\d+樓)?)\s*[,，·]?\s*(.*)$/);
  if(match)return [match[2].trim(),match[1].trim()];
@@ -2447,6 +2473,13 @@ function parseMapPlace(raw,label=''){
  if(!name){
    const [title,detail]=splitMapName([label,lines[0]].find(good)||'');
    name=title;address=address||detail
+ }
+ if(!address){
+   for(const v of [label,...lines,slug,q]){
+     if(!v)continue;
+     const us=postalPlace(v);
+     if(us&&us[1]){address=us[1];if(!name&&us[0])name=us[0];break}
+   }
  }
  if(!address&&lines.length>1&&good(lines[1]))address=lines[1];
  return (name||point||address)?{shop:name.slice(0,80),place:address.slice(0,160),point}:null
@@ -2572,7 +2605,7 @@ function placeWidgets(){
  return '<div class="storeTools"><button type="button" class="externalMap"></button>'+
  '<input type="text" inputmode="url" aria-label="'+label+'" autocapitalize="off" autocomplete="off" spellcheck="false" class="placeLink" maxlength="5000" placeholder="'+label+'"></div><div class="linkStatus" role="status" hidden></div>'
 }
-function readSharedShop(){
+function readSharedShop(){if(practice)return;
  if(!window.PriceMaps||!data)return;
  const raw=window.PriceMaps.take();
  if(!raw)return;
@@ -2582,4 +2615,584 @@ function readSharedShop(){
  const opened=document.querySelector('#pinMap[open]');
  if(!opened)document.querySelector('#mapButton').click();
  document.querySelector('#pinMap[open]')?.receiveShop(text,title)
+}
+
+;// Interactive practice and searchable help use the same steps.
+let practice=null
+const teach=s=>s.split('|')[languageIndex(preferences.language)]
+const tutorialName=()=>teach('使用教學|Tutorials|使用教学|使い方|사용 방법')
+const referenceName=()=>teach('搜尋教學步驟|Search instructions|搜索教学步骤|手順を検索|사용법 검색')
+const lessonMenuButton=()=>button('learn',ic('BookOpen')+tutorialName())
+const manualButton=()=>button('manual',ic('Search')+referenceName(),'full guideSearch')
+const drillBack=()=>button('learn',ic('ArrowLeft')+tutorialName(),'guideBack')
+const noWrite=()=>teach('練習不會改動你的帳本|Practice leaves your ledger unchanged|练习不会改动你的账本|練習は帳簿に保存されません|연습은 장부에 저장되지 않아요')
+const stepCount=(i,n)=>teach('第 '+i+' 步，共 '+n+' 步|Step '+i+' of '+n+'|第 '+i+' 步，共 '+n+' 步|手順 '+i+' / '+n+'|'+i+' / '+n+' 단계')
+function lessons(){
+ const step=(selector,title,text,done,opt={})=>({selector,title:teach(title),text:teach(text),done,...opt})
+ const see={observe:true},close='#modal .dlgtitle [data-act=close]'
+ const topic=(icon,title,steps)=>({icon,title:teach(title),steps})
+ const first=new Date(today().slice(0,7)+'-01T12:00').getDay()
+ const a=9+(7-first)%7,b=a+2
+ const day=n=>today().slice(0,8)+String(n).padStart(2,'0')
+ const cell=n=>'#modal .grid7 [data-id="'+day(n)+'"]'
+ const hit='.legendRow[data-series="0"] .legendHit'
+ const price='#pricePlot'
+ return [
+ topic('MoveHorizontal','觸控練習|Touch basics|触控练习|タッチ操作|터치 연습',[
+ step('#app','滑到記帳|Swipe to Budget|滑到记账|家計簿へ移動|가계부로 이동','手指貼著畫面，沿箭頭**往右滑**，再放開。|Slide one finger **right** across the light area to open Budget.|一指按住屏幕，**往右滑**再放开，切到记账。|明るい部分を指で**右にスワイプ**して家計簿を開きます。|밝은 곳을 한 손가락으로 **오른쪽**으로 밀어 가계부를 엽니다.',()=>tab===2,{slide:true,motion:'right'}),
+ step('#app','滑回首頁|Swipe home|滑回首页|ホームに戻る|홈으로 이동','換方向，沿箭頭**往左滑**回首頁。|Swipe **left** anywhere to return home.|在屏幕上**往左滑**再放开，回到首页。|画面を**左にスワイプ**してホームへ戻ります。|화면을 **왼쪽**으로 밀어 홈으로 돌아갑니다.',()=>tab===0,{slide:true,motion:'left'}),
+ step('.calendarButton','選擇日期|Choose dates|选择日期|日付を選択|날짜 선택','點一下**日曆圖示**，打開日曆。|Tap the **calendar icon** to open the calendar.|点一下**日期**，打开日历。|**日付**をタップしてカレンダーを開きます。|**날짜**를 눌러 달력을 엽니다.',()=>!!$('#modal .rangePicker')),
+ step(cell(a),'拖選多天|Drag across dates|拖选多天|期間を選択|여러 날짜 선택','按住 **A 日**，滑到 **B 日**再放開，選取三天。|Press **A**, slide to **B**, then lift to select three days.|按住 **A 日**，滑到 **B 日**再放开，选取三天。|**A 日**から **B 日**まで指を滑らせて離します。|**A일**부터 **B일**까지 끌고 손을 떼어 3일을 선택합니다.'.replaceAll('A',a).replaceAll('B',b),()=>date===day(a)&&homeEnd===day(b)&&!$('#modal .dragging'),{to:cell(b),motion:'dates'}),
+ step('#modal .savedBag','區間預算|Range budget|区间预算|期間の予算|기간 예산 설정','點日期左邊的**灰色錢袋**，設定這三天的預算。|Tap the **gray bag** left of the dates to budget for three days.|点日期左边的**灰色钱袋**，设置三天预算。|日付の左の**灰色の袋**で3日間の予算を設定します。|날짜 왼쪽 **회색 돈주머니**를 눌러 3일 예산을 정해요.',()=>!!$('#modal .rangeBudget')),
+ step('#modal .rangeBudget','儲存區間預算|Save the budget|保存区间预算|予算を保存|예산 저장','輸入 **180**，再按亮起的 **✓**。|Enter **180**, then tap **✓**.|输入 **180**，再点 **✓**。|**180** と入力し **✓** をタップ。|**180**을 입력하고 **✓**를 누르세요.',()=>data.budgets[day(a)+'/'+day(b)]===18000&&!!$('#modal .currentRange'),{form:'.rangeBudget',amount:180}),
+ step('#modal .savedBudgets .currentRange','長按預算|Hold a budget|长按预算|予算を長押し|예산 길게 누르기','按住**預算**不動，看到刪除詢問再放開。|Hold the **budget** still until the delete question appears.|按住**预算**不动，看到删除询问再放开。|**予算**を長押しし、削除の確認が出たら離します。|삭제 확인이 뜰 때까지 **예산**을 길게 누릅니다.',()=>!!$('#removeBudget[open]'),{motion:'hold'}),
+ step('#removeBudget .muted','保留預算|Keep the budget|保留预算|予算を残す|예산 유지','點**取消**，保留這筆預算。|Tap **Cancel** to keep the budget.|点**取消**，保留这笔预算。|**キャンセル**をタップして予算を残します。|**취소**를 눌러 예산을 유지합니다.',()=>!$('#removeBudget[open]')&&data.budgets[day(a)+'/'+day(b)]===18000),
+ step(close,'關閉日曆|Close the calendar|关闭日历|カレンダーを閉じる|달력 닫기','點日曆的 **×**，查看選好的三天。|Tap **×** on the calendar to see the three days.|点日历的 **×**，查看选好的三天。|カレンダーの **×** を押して3日間を表示します。|달력의 **×**를 눌러 선택한 3일을 봅니다.',()=>!modal.open),
+ step('.calendarButton','日期區間|Date range|日期区间|選択期間|날짜 범위','日期已改為 **A 日到 B 日**。|The dates now run from **A to B**.|日期已改为 **A 日到 B 日**。|期間は **A 日から B 日**です。|**A일부터 B일까지** 선택됐습니다.'.replaceAll('A',a).replaceAll('B',b),null,see)
+ ]),
+ topic('ReceiptText','新增商品紀錄|Add a purchase|新增商品记录|購入を記録|구매 기록',[
+ step('[data-act=new].addRecord','新增紀錄|New entry|新增记录|新規記録|새 기록','點**＋**，打開新增紀錄。|Tap **＋** to open a new entry.|点**＋**，打开新增记录。|**＋** で新規記録を開きます。|**＋**로 새 기록을 엽니다.',()=>!!$('#entry')),
+ step('#entry [name=product]','商品名稱|Item name|商品名称|商品名|상품명','輸入商品名稱，例如**茶**，再按確認。|Enter a name like **Tea** and confirm.|输入商品名称，例如**茶**，再按确认。|**お茶**などの商品名を入力して確認します。|**차** 등 상품명을 입력하고 확인하세요.',null,{input:v=>!!v.trim()}),
+ step('#entry [name=price]','單價|Unit price|单价|単価|단가','輸入 **35**，再按確認，設定單價。|Enter **35** and confirm the price.|输入 **35**，再按确认，设置单价。|単価に **35** と入力して確認します。|단가에 **35**를 입력하고 확인하세요.',null,{input:v=>cents(v.trim())===3500}),
+ step('#entry .boughtTick','已購買|Bought|已购买|購入済み|구매 완료','點**已購買**，把這筆錢計入支出。|Tap **Bought** to count this expense.|点**已购买**，把这笔钱计入支出。|**購入済み**を押して支出に含めます。|**구매 완료**를 눌러 지출에 포함합니다.',()=>$('#entry [name=bought]')?.checked),
+ step('#entry .save','儲存紀錄|Save entry|保存记录|記録を保存|기록 저장','點**儲存紀錄**，把商品放到練習首頁。|Tap **Save entry** to see it on the practice home screen.|点**保存记录**，把商品放到练习首页。|**保存**をタップして練習用のホームに追加します。|**저장**을 눌러 연습 홈에 추가하세요.',()=>!modal.open&&data.records.length===1&&data.records[0].bought&&data.records[0].price===3500&&!!$('#periodRecords .amount'),{form:'#entry'}),
+ step('#periodRecords .amount','核對支出|Check the amount|核对支出|支出を確認|지출 확인','這筆商品顯示 **NT$35**，已列入支出。|The **NT$35** purchase now counts as spending.|这笔商品显示 **NT$35**，已列入支出。|**NT$35** が支出に加わりました。|**NT$35**가 지출에 포함됐습니다.',null,see)
+ ]),
+ topic('Wallet','記帳與預算|Budget & spending|记账与预算|家計簿と予算|가계부와 예산',[
+ step('nav [data-id="2"]','記帳|Budget|记账|家計簿|가계부','點**記帳**，查看練習帳本的支出。|Tap **Budget** to view practice expenses.|点**记账**，查看练习账本的支出。|**家計簿**を押して練習用の支出を見ます。|**가계부**를 눌러 연습 지출을 봅니다.',()=>tab===2),
+ step('[data-act=range][data-id=today]','本日|Today|本日|今日|오늘','點**本日**，只看今天的消費。|Tap **Today** to see only today’s purchases.|点**本日**，只看今天的消费。|**今日**を押して今日の支出だけを見ます。|**오늘**을 눌러 오늘 지출만 봅니다.',()=>preset==='today'&&range[0]===range[1]),
+ step('.periodBudget','期間預算|Period budget|期间预算|期間予算|기간 예산','點金額輸入 **60**，再點亮起的 **✓**。|Enter **60** in Period budget and tap **✓** to save.|在期间预算输入 **60**，点 **✓** 保存。|期間予算に **60** と入力し **✓** で保存します。|기간 예산에 **60**을 입력하고 **✓**로 저장하세요.',()=>data.budgets[date+'/'+date]===6000&&!!$('.spendingPlot .excess'),{form:'.periodBudget',amount:60}),
+ step('.spendingPlot .inBudget','預算內支出|Within budget|预算内支出|予算内の支出|예산 내 지출','兩段**綠色**各代表一筆消費，合計用完 NT$60。|Two **green** segments use all NT$60 of the budget.|两段**绿色**各代表一笔消费，合计用完 NT$60。|**緑の2区分**で予算 NT$60 を使い切りました。|**초록색 두 칸**이 예산 NT$60을 다 썼습니다.',null,{...see,to:'.spendingPlot .inBudget ~ .inBudget'}),
+ step('.spendingPlot .excess','超支金額|Over budget|超支金额|予算超過|초과 금액','點 0 下方的**紅色**，查看超支的消費。|Tap **red** below zero to find the overspend.|点 0 下方的**红色**，查看超支的消费。|0 より下の**赤い部分**で超過分の明細を開きます。|0 아래 **빨간색**을 눌러 초과 내역을 봅니다.',()=>!!$('#modal.dailyDetails .row .bad'),{accept:'.bandHit'}),
+ step('#modal .row .bad','消費明細|Purchases|消费明细|支出明細|소비 내역','第二筆 NT$45 中，有 **NT$20** 超出預算。|Of the second NT$45 purchase, **NT$20** exceeded the budget.|第二笔 NT$45 中，有 **NT$20** 超出预算。|2件目の NT$45 のうち **NT$20** が予算超過です。|두 번째 NT$45 중 **NT$20**가 예산을 넘었습니다.',null,see),
+ step(close,'關閉明細|Close purchases|关闭明细|明細を閉じる|내역 닫기','點明細的 **×** 回到記帳。|Tap **×** to return to Budget.|点明细的 **×** 回到记账。|明細の **×** で家計簿に戻ります。|내역의 **×**를 눌러 가계부로 돌아갑니다.',()=>!modal.open)
+ ]),
+ topic('ChartNoAxesCombined','商品比價與圖例|Compare & organize|商品比价与图例|価格比較と凡例|가격 비교와 범례',[
+ step('nav [data-id="1"]','比價|Compare|比价|比較|비교','點**比價**，查看商品。|Tap **Compare** to see products.|点**比价**，查看商品。|**比較**で商品を表示します。|**비교**를 눌러 상품을 봅니다.',()=>tab===1),
+ step('label.pickAll','全選|Select all|全选|すべて選択|전체 선택','點**全選**，勾選兩樣商品。|Tap **Select all** to check both items.|点**全选**，勾选两样商品。|**すべて選択**で2品を選びます。|**전체 선택**으로 두 상품을 고릅니다.',()=>selected.size===2),
+ step('[data-act=compare]','一起比價|Compare prices|一起比价|まとめて比較|함께 비교','點**一起比價**，打開比價圖。|Tap **Compare (2)** to open the chart.|点**一起比价**，打开比价图。|**比較**でグラフを開きます。|**함께 비교**로 차트를 엽니다.',()=>detail?.length===2&&!!$(hit)),
+ step(hit,'商品圖例|Product legend|商品图例|商品の凡例|상품 범례','點一下**第一個商品**，在圖上標出價格。|Tap the **first item** to label its price.|点一下**第一个商品**，在图上标出价格。|**最初の商品**を押して価格を表示します。|**첫 상품**을 눌러 가격을 표시합니다.',()=>!!$('.legendRow.bright')&&!!$('#pricePlot [data-note]')),
+ step('#pricePlot [data-note] rect, #pricePlot [data-note] circle','價格標籤|Price label|价格标签|価格ラベル|가격 표시','標籤顯示**商品名稱和價格**，也可以再點其他商品。|The label shows **name and price**. Other items can also be highlighted.|标签显示**商品名称和价格**，也可以再点其他商品。|**商品名と価格**が表示されます。複数選べます。|**상품명과 가격**이 표시됩니다. 여러 개를 고를 수 있어요.',null,see),
+ step(hit,'右滑隱藏|Swipe to hide|右滑隐藏|右にスワイプして隠す|오른쪽으로 밀어 숨기기','把商品**往右滑**到變灰，隱藏價格。|Swipe the item **right** to hide it. It turns gray.|把商品**往右滑**到变灰，隐藏价格。|商品を**右にスワイプ**して非表示にします。|상품을 **오른쪽**으로 밀어 숨깁니다.',()=>!!$('.legendRow.hiddenLine'),{motion:'right'}),
+ step(hit,'左滑恢復|Swipe to restore|左滑恢复|左にスワイプして戻す|왼쪽으로 밀어 복원','在灰色商品**往左滑**，恢復顯示。|Swipe the gray item **left** to show it again.|在灰色商品**往左滑**，恢复显示。|灰色の商品を**左にスワイプ**して戻します。|회색 상품을 **왼쪽**으로 밀어 다시 표시합니다.',()=>!$('.legendRow.hiddenLine')&&!!$('#pricePlot [data-note]'),{motion:'left'}),
+ step(hit,'長按排序|Hold to reorder|长按排序|長押しで並べ替え|길게 눌러 순서 변경','**按住第一項**，浮起後拖到第二項再放開。|**Hold the first item** until it lifts, drag to the second, then release.|**按住第一项**，浮起后拖到第二项再放开。|**先頭を長押し**し、浮いたら2番目まで動かして離します。|**첫 항목을 길게 누르고** 떠오르면 둘째로 끌어 놓습니다.',()=>$('.legendRow')?.dataset.series==='1',{motion:'sort',to:'.legendRow[data-series="1"] .legendHit'}),
+ step('.legendRow[data-series="0"] .legendHit','圖例順序|Legend order|图例顺序|凡例の順番|범례 순서','商品已移到**第二項**。|The first item is now **second**.|原本第一项已移到**第二项**。|先頭の商品が**2番目**になりました。|첫 항목이 **둘째**로 이동했습니다.',null,see)
+ ]),
+ topic('ChartSpline','圖表縮放與平移|Zoom & pan|图表缩放与平移|グラフの拡大と移動|차트 확대와 이동',[
+ step(price,'雙指放大|Pinch out|双指放大|ピンチアウト|두 손가락 확대','兩指放在圖中，**往左右分開**再放開，拉大時間間隔。|Place two fingers on the chart and **spread sideways** to zoom in.|两指放在图中，**往左右分开**再放开，拉大时间间隔。|グラフ上で**2本の指を左右に開き**時間軸を拡大します。|차트에서 **두 손가락을 좌우로 벌려** 시간축을 확대합니다.',p=>!p.now.busy&&p.now.width<p.full.width*.93,{motion:'spread'}),
+ step(price,'單指平移|Pan with one finger|单指平移|1本指で移動|한 손가락 이동','一指**左右拖動**，移到另一段時間。|**Drag sideways** with one finger to shift the dates.|一指**左右拖动**，移到另一段时间。|**1本指で左右にドラッグ**して期間を移動します。|**한 손가락으로 좌우로 끌어** 기간을 이동합니다.',p=>!p.now.busy&&p.now.width===p.base.width&&Math.abs(p.now.start-p.base.start)>p.base.width*.02,{motion:'right'}),
+ step(price,'雙指縮小|Pinch in|双指缩小|ピンチイン|두 손가락 축소','兩指分開放在圖上，**向中間靠攏**，看到更多日期。|Place two fingers apart and **pinch inward** to see more dates.|两指分开放在图上，**向中间靠拢**，看到更多日期。|グラフ上で**2本の指を閉じ**期間を広げます。|**두 손가락을 모아** 더 넓은 기간을 봅니다.',p=>!p.now.busy&&p.now.width>p.base.width*1.02,{motion:'pinch'}),
+ step(price,'點兩下重設|Double tap to reset|点两下重置|ダブルタップで戻す|두 번 눌러 초기화','在同一處**快速點兩下**，恢復原本的大小。|**Double tap** one spot to reset the chart.|在同一处**快点两下**，回到原来的比例。|同じ場所を**素早く2回タップ**して戻します。|같은 곳을 **빠르게 두 번 눌러** 초기화합니다.',p=>p.reset&&p.now.width===p.full.width&&p.now.start===p.full.start,{motion:'twice'}),
+ step(price,'完整期間|Full range|完整期间|全期間|전체 기간','圖表已恢復顯示**全部日期**。|The chart shows **all dates** again.|图表已恢复显示**全部日期**。|**全期間**が再び表示されました。|**모든 날짜**가 다시 보입니다.',null,see)
+ ]),
+ topic('Camera','發票掃描|Scan receipts|发票扫描|レシート読取|영수증 스캔',[
+ step('.addRecord','新增一筆|Start an entry|新增一笔|記録を追加|기록 추가','點首頁的 **＋**。練習使用範例發票。|Tap **+** on Home. We’ll use a sample receipt.|点首页的 **＋**，使用示例发票。|ホームの **＋** で見本を使います。|홈의 **＋**를 눌러 예시로 연습하세요.',()=>!!$('#entry .scanBtn')),
+ step('#entry .scanBtn','找到掃描鍵|Find the scanner|找到扫描键|スキャンを開く|스캔 버튼','點相機和相簿中間的**掃描圖示**。|Tap **Scan** between Camera and Photos.|点相机和相册中间的**扫描图标**。|カメラと写真の間の**読取ボタン**を押します。|카메라와 앨범 사이의 **스캔**을 누르세요.',()=>!!$('#invoiceDialog[open]')),
+ step('#invoiceDialog .hint','發票要拍哪裡|Frame the receipt|拍摄范围|撮影範囲|촬영 범위','電子發票拍入**兩個 QR Code**。直式發票拍清楚**日期和總計**。|Include **both QR codes** or the paper receipt’s **date and total**.|拍下**两个二维码**，或直式发票的**日期和总计**。|**QRコード2個**、または紙の**日付と合計**を写します。|**QR 두 개** 또는 종이 영수증의 **날짜와 합계**를 담으세요.',null,see),
+ step('#invoiceDialog .mint','已有照片|Existing photo|已有照片|撮影済みの写真|기존 사진','手機已有發票照片時，可從**相簿**選取。|For a saved receipt, use **Photo library**.|已有发票照片可从**相册**选择。|保存済みの写真は**アルバム**から選べます。|저장된 사진은 **앨범**에서 선택하세요.',null,see),
+ step('#invoiceDialog .gold','練習拍照|Practice capture|练习拍照|撮影練習|촬영 연습','點**拍照**帶入範例，不會啟動相機。|Tap **Camera** for a sample. The camera stays off.|点**拍照**使用示例，不会开启相机。|**撮影**で見本を読み込みます。カメラは開きません。|**촬영**을 눌러 예시를 불러오세요. 카메라는 켜지지 않아요.',()=>!$('#invoiceDialog[open]')&&$('#entry')?.lines.length===2),
+ step('#entry .lineRows','核對品項|Review items|核对商品|品目を確認|항목 확인','核對**品名、單價和數量**。只讀到總額時，可自行補品項。|Check **items, prices and quantities**. Add missing items if only a total appears.|核对**品名、单价和数量**，可手动补全。|**品名・単価・数量**を確認し、不足分は手入力できます。|**품명, 단가, 수량**을 확인하고 누락된 항목은 입력하세요.',null,see),
+ step('#entry #cost','確認總額|Check the total|确认总额|合計を確認|합계 확인','兩項合計應為 **NT$80**。|The two items should total **NT$80**.|两项合计应为 **NT$80**。|合計は **NT$80** です。|두 항목의 합계는 **NT$80**입니다.',null,see),
+ step('#entry .save','發票入帳|Save receipt|发票入账|レシートを保存|영수증 저장','點**儲存紀錄**，把這兩項存成一筆消費。|Tap **Save** to record one purchase.|点**保存记录**，记为一笔消费。|**保存**で1件の支出にします。|**저장**을 눌러 한 건으로 기록하세요.',()=>!modal.open&&data.records.length===2,{form:'#entry'}),
+ step('#periodRecords .row','查看發票紀錄|Review purchase|查看发票记录|購入記録を見る|구매 기록 확인','首頁顯示**一筆消費**，點項目數可以展開明細。|Home shows **one purchase**. Tap its item count for details.|首页显示**一笔消费**，点项数查看明细。|ホームに**1件の支出**が表示され、点数で明細が開きます。|홈에 **한 건**으로 표시돼요. 항목 수를 눌러 상세 내역을 봅니다.',null,see)
+ ])]
+}
+const richStep=text=>esc(text).replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')
+function lessonMenu(){
+ const all=lessons(),cards=[0,1,5,2,3,4].map(i=>{const l=all[i];return button('exercise',ic(l.icon,24)+'<strong>'+l.title+'</strong>'+ic('ChevronRight'),'guideChoice',String(i))}).join('')
+ box(tutorialName(),'<div class="practiceSafe">'+ic('Check')+noWrite()+'</div><div class="menu">'+cards+installEntry()+'</div>'+manualButton(), 'usageDialog practiceMenu')
+}
+function lessonManual(){
+ const all=lessons()
+ box(referenceName(),drillBack()+'<input type="search" id="guideFind" aria-label="'+referenceName()+'" placeholder="'+referenceName()+'"><div id="guideList"></div>','usageDialog')
+ const field=$('#guideFind')
+ field.oninput=()=>{
+   const q=field.value.trim().toLocaleLowerCase()
+   $('#guideList').innerHTML=all.map((l,j)=>{
+     const rows=l.steps.map((s,i)=>(l.title+' '+s.title+' '+s.text).toLocaleLowerCase().includes(q)?'<li value="'+(i+1)+'"><strong>'+s.title+'</strong><div>'+richStep(s.text)+'</div></li>':'').join('')
+     return rows?'<section>'+button('exercise',ic(l.icon)+l.title+ic('ChevronRight'),'guideChoice',String(j))+'<ol>'+rows+'</ol></section>':''
+   }).join('')||'<p>'+teach('找不到步驟|No steps found|找不到步骤|見つかりません|검색 결과 없음')+'</p>'
+ }
+ field.oninput()
+}
+function startPractice(id){
+ if(practice||!data)return
+ const lesson=lessons()[id]
+ if(!lesson)return
+ const saved={data,tab,date,homeEnd,month,filter,term,range,preset,selected,detail,unit,pendingBudget,preferences,scrollY,chart:comparison.saveChart()}
+ closeBox()
+ const layer=document.createElement('div')
+ layer.className='coachLayer'
+ document.body.classList.add('learning')
+ practice={id,saved,lesson,layer,index:-1}
+ data=empty();pendingBudget=null;date=homeEnd=today();month=date.slice(0,7);term=['','',''];filter=0;selected=new Set();detail=null;unit=true;tab=0;range=period('week');preset='week'
+ preferences={...preferences,currency:'TWD'}
+ if(id===0)data=changeBudget(data,date,date,6000,'TWD')
+ if(id>=2&&id<=4){
+   const tea=teach('綠茶|Green tea|绿茶|緑茶|녹차'),black=teach('紅茶|Black tea|红茶|紅茶|홍차')
+   const sample=(id,name,price,at)=>({id:'practice-'+id,name,price,at,shop:'',spec:'',place:'',note:'',qty:1,bought:true,photo:''})
+   data.records=[sample('a',tea,3500,date+'T09:00'),sample('b',black,4500,date+'T10:00')]
+   if(id===4){
+     const earlier=new Date(date+'T12:00');earlier.setDate(earlier.getDate()-6)
+     const past=earlier.getFullYear()+'-'+String(earlier.getMonth()+1).padStart(2,'0')+'-'+String(earlier.getDate()).padStart(2,'0')
+     data.records.push(sample('c',tea,4200,past+'T09:00'),sample('d',black,3700,past+'T10:00'))
+     tab=1;detail=groups(data.records);practice.chart=true
+   }
+ }
+ render()
+ if(practice.chart)practice.full=comparison.viewport()
+ nextExercise()
+}
+function endPractice(completed=false){
+ const p=practice;if(!p)return
+ clearTimeout(p.retry);cancelAnimationFrame(p.tick)
+ p.layer.remove()
+ $('#invoiceDialog[open]')?.close()
+ $('#removeBudget[open]')?.close()
+ closeBox()
+ document.body.classList.remove('learning','trainingSwipe')
+ document.body.style.removeProperty('--coach-room')
+ document.body.style.removeProperty('--coach-y')
+ p.saved.chart()
+ ;({data,tab,date,homeEnd,month,filter,term,range,preset,selected,detail,unit,pendingBudget,preferences}=p.saved)
+ practice=null
+ render(false);scrollTo(0,p.saved.scrollY)
+ lessonMenu()
+ if(completed){
+   const btn=$('[data-act=exercise][data-id="'+p.id+'"]')
+   btn.classList.add('practiced')
+   btn.lastElementChild.outerHTML=ic('Check')
+   btn.querySelector('strong').insertAdjacentHTML('beforeend','<small>'+teach('練習完成|Completed|练习完成|練習完了|연습 완료')+'</small>')
+   btn.scrollIntoView({block:'nearest'})
+ }
+ readSharedShop()
+}
+const coachFinger='<i class="finger" aria-hidden="true"><svg width="44" height="54" viewBox="0 0 44 54"><path fill="#fff5d6" stroke="#08483d" stroke-width="2.5" stroke-linejoin="round" d="M14 47C11 40 1 34 2 28Q4 23 12 29L15 32V6a4 4 0 0 1 8 0V21a3.6 3.6 0 0 1 7 0V24a3.5 3.5 0 0 1 7 0V27c2-3 6-2 6 3 0 8-3 12-5 17Z"/><path d="M16 47H37V52H16Z" fill="#ffcc58" stroke="#08483d" stroke-width="2"/></svg></i>'
+function nextExercise(){
+ const p=practice;if(!p)return
+ const n=p.lesson.steps.length
+ clearTimeout(p.retry)
+ if(++p.index===n){endPractice(true);return}
+ const s=p.step=p.lesson.steps[p.index]
+ if(p.chart)p.base=comparison.viewport()
+ p.reset=false;p.layer.classList.remove('holding','canAdvance')
+ const action=s.input?ui('確認','Confirm'):s.observe?(p.index===n-1?teach('完成|Finish|完成|完了|완료'):teach('下一步|Next|下一步|次へ|다음')):''
+ document.body.classList.toggle('trainingSwipe',!!s.slide)
+ const mode=s.motion||(s.observe?'look':'tap')
+ const pair=['pinch','spread'].includes(mode)
+ const path=['right','left','sort','dates'].includes(mode)
+ const gesture=s.observe?'':(pair?'<i class="rail start"></i><i class="rail end"></i>':path?'<i class="rail"></i>':'')+coachFinger+(pair?coachFinger:'')
+ p.layer.innerHTML='<div class="coachFocus '+mode+(s.slide?' fullSwipe':'')+(pair?' pair':'')+(path?' path':'')+'">'+gesture+'</div><section class="coach" role="region" aria-live="polite"><div><small>'+p.lesson.title+' · '+stepCount(p.index+1,n)+'</small><h3>'+s.title+'</h3></div><button type="button" class="coachExit" aria-label="'+teach('結束練習|Exit practice|结束练习|練習を終了|연습 종료')+'">'+teach('結束練習|Exit|结束练习|終了|나가기')+'</button><div class="coachLine"><p>'+richStep(s.text)+'</p>'+(action?'<button type="button" class="coachNext">'+action+'</button>':'')+'</div></section>'
+ const dlg=$('#removeBudget[open]')||$('#invoiceDialog[open]')||(modal.open?modal:null)
+ ;(dlg||document.body).append(p.layer)
+ p.layer.querySelector('.coachExit').onclick=()=>endPractice()
+ const next=p.layer.querySelector('.coachNext')
+ if(next)next.onclick=confirmExercise
+ if(s.input||s.amount)p.layer.querySelector('.coachFocus').classList.add('typeHere')
+ positionLesson(true)
+ if(s.motion||p.id===3||p.id===0){
+   const until=performance.now()+320
+   const follow=()=>{if(practice===p&&p.step===s&&performance.now()<until){positionLesson(false);requestAnimationFrame(follow)}}
+   requestAnimationFrame(follow)
+ }
+ queueLesson()
+}
+function confirmExercise(){
+ const s=practice.step
+ if(s.input){
+   const el=$(s.selector)
+   if(!el||!s.input(el.value)){retryExercise(el);return}
+   el.dispatchEvent(new Event('change',{bubbles:true}));el.blur()
+ }else if(!s.observe)return
+ nextExercise()
+}
+function retryExercise(el){
+ const p=practice
+ if(!p)return
+ const line=p.layer.querySelector('.coachLine')
+ line.classList.add('repeat');line.setAttribute('role','alert')
+ if(el){el.focus();el.select()}
+ clearTimeout(p.retry)
+ p.retry=setTimeout(()=>line.classList.remove('repeat'),1250)
+}
+function queueLesson(){
+ const p=practice
+ if(!p||p.tick)return
+ p.tick=requestAnimationFrame(()=>{
+   p.tick=0
+   if(p!==practice)return
+   if(p.chart)p.now=comparison.viewport()
+   if(p.step.done?.(p)){nextExercise();return}
+
+   positionLesson(false)
+ })
+}
+function positionLesson(center){
+ const p=practice;if(!p)return
+ const s=p.step,el=$(s.selector)
+ if(!el)return
+ const dlg=el.closest('dialog[open]'),v=window.visualViewport
+ const top=v?.offsetTop||0,h=v?.height||innerHeight,w=v?.width||innerWidth
+ const card=p.layer.querySelector('.coach'),ring=p.layer.querySelector('.coachFocus')
+ const ch=card.offsetHeight,room=Math.max(80,h-ch-32)
+ const setBody=(k,v)=>{if(document.body.style.getPropertyValue(k)!==v)document.body.style.setProperty(k,v)}
+ setBody('--coach-room',room+'px')
+ setBody('--coach-y',(top+h)+'px')
+ if(s.slide){
+   const cw=Math.min(w,document.documentElement.clientWidth)
+   Object.assign(card.style,{left:(cw-card.offsetWidth)/2+'px',top:(top+10)+'px'})
+   Object.assign(ring.style,{left:'0px',top:top+'px',width:cw+'px',height:h+'px'})
+   ring.style.setProperty('--wide',Math.min(cw*.31,200)+'px')
+   ring.style.setProperty('--mid',Math.min(h-74,(h+ch)*.53)+'px')
+   return
+ }
+ const confirmed=s.input&&s.input(el.value)
+ p.layer.classList.toggle('canAdvance',!!confirmed||!!s.observe)
+ const budget=s.amount?el.querySelector('input'):null
+ const paid=budget&&cents(budget.value.trim())===s.amount*100
+ const icon=el.matches('.calendarButton,.savedBag,nav button,.addRecord,.scanBtn,[data-act=menu],#sampleCamera,#samplePlus')&&el.querySelector('svg')
+ const aim=budget?(paid?el.querySelector('button'):budget):icon||el
+ const rect=()=>{
+   const r=aim.getBoundingClientRect(),z=(s.to&&$(s.to)?.getBoundingClientRect())||r
+   return {left:Math.min(r.left,z.left),top:Math.min(r.top,z.top),bottom:Math.max(r.bottom,z.bottom),right:Math.max(r.right,z.right)}
+ }
+ let r=rect()
+ const nav=$('nav'),nr=nav.getBoundingClientRect()
+ const navFixed=getComputedStyle(nav).position==='fixed'&&nr.top>top+h*.5
+ const bottom=navFixed&&!el.closest('nav')?Math.min(nr.top,top+h):top+h
+ const panel=el.closest('nav,.spendPanel,.chartBox,.row,.periodRow,.accountChoices,.legendRow,.sticky,.title')||el
+ if(dlg){
+   const dr=dlg.getBoundingClientRect()
+   if(center||r.top<dr.top+5||r.bottom>dr.bottom-5){
+     dlg.scrollTop+=(r.top+r.bottom-dr.top-dr.bottom)/2
+     r=rect()
+   }
+ }else if(!el.closest('nav,.sticky')&&(center||r.top<top+6||r.bottom>bottom-6)){
+   const pr=panel.getBoundingClientRect()
+   const offset=Math.min(r.top,pr.top)-(top+ch+24)
+   scrollBy(0,Math.min(offset,r.top-top-8))
+   r=rect()
+   if(r.bottom>bottom-8){scrollBy(0,r.bottom-bottom+10);r=rect()}
+ }
+ const pr=(dlg||panel).getBoundingClientRect()
+ const above=Math.min(r.top,pr.top)-ch-15,below=Math.max(r.bottom,pr.bottom)+15
+ let y=above>=top+6?above:below+ch<top+h-5?below:r.top-ch-14
+ if(!dlg&&y<top+4&&r.bottom+ch+16>top+h&& !el.closest('nav,.sticky')){
+   scrollBy(0,r.top-top-ch-24)
+   r=rect();y=r.top-ch-14
+ }
+ card.style.top=Math.max(top+5,Math.min(top+h-ch-5,y))+'px'
+ card.style.left=Math.max(6,Math.min(w-card.offsetWidth-6,(r.left+r.right-card.offsetWidth)/2))+'px'
+ const width=r.right-r.left,height=r.bottom-r.top
+ const goal=aim.getBoundingClientRect()
+ ring.classList.toggle('iconAim',!!icon||!!paid||el.matches('.boughtTick,.pickAll'))
+ const tick=el.matches('.boughtTick,.pickAll')&&el.querySelector('input')?.getBoundingClientRect()
+ ring.style.setProperty('--spot',tick?(tick.left+tick.width/2-r.left+1)+'px':'50%')
+ ring.style.setProperty('--dest',s.motion==='dates'?Math.abs($(s.to).getBoundingClientRect().left-goal.left)/2+'px':s.motion==='sort'?Math.abs($(s.to).getBoundingClientRect().top-goal.top)/2+'px':'0px')
+ ring.classList.toggle('aimUp',r.bottom>top+h-64||y>=r.bottom&&y-r.bottom<52)
+ ring.classList.toggle('aimSide',!!icon&&r.left<70&&r.right+80<w)
+ Object.assign(ring.style,{left:r.left-4+'px',top:r.top-4+'px',width:width+8+'px',height:height+8+'px'})
+ ring.style.setProperty('--wide',Math.min(width*.3,100)+'px')
+ ring.style.setProperty('--high',Math.max(0,height*.27)+'px')
+ ring.style.setProperty('--aim',r.right>w-43?'55%':'82%')
+ ring.classList.toggle('upward',r.bottom>top+h-50||y>r.bottom&&y-r.bottom<46)
+}
+function practiceGate(e){
+ const p=practice;if(!p)return
+ const s=p.step,t=e.target
+ const stop=()=>{if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()}
+ if(e.type==='cancel'||e.key==='Escape'){stop();endPractice();return}
+ if(p.layer.contains(t))return
+ if(e.type==='submit'){
+   if(!s.form||!t.matches(s.form)){stop();return}
+   if(s.amount&&cents(t.querySelector('input').value.trim())!==s.amount*100){stop();retryExercise(t.querySelector('input'));return}
+ }else if(['pointerdown','click','touchstart','keydown','beforeinput','contextmenu'].includes(e.type)){
+   const target=$(s.selector)
+   const allowed=s.slide||target&&(target.contains(t)||s.accept&&t.closest(s.accept))
+   if(!allowed||s.observe||e.type==='contextmenu'||e.key==='Tab'||e.altKey||e.key==='Delete'&&!t.matches('input')){
+     stop();return
+   }
+   if(e.key==='Enter'&&s.input&&!e.isComposing){stop();confirmExercise();return}
+   if(e.type==='click'&&s.motion&&!p.chart){stop();return}
+   if(e.type==='click'&&s.accept&&e.detail){
+     const r=target.getBoundingClientRect()
+     if(e.clientX<r.left-6||e.clientX>r.right+6||e.clientY<r.top-6||e.clientY>r.bottom+6){stop();return}
+   }
+   if(e.type==='pointerdown'&&s.motion==='hold'){
+     p.layer.classList.add('holding');setTimeout(queueLesson,590)
+   }
+ }
+ if(e.type==='pointerup'||e.type==='pointercancel')p.layer.classList.remove('holding')
+ if(e.type!=='beforeinput')queueLesson()
+}
+for(const type of ['pointerdown','pointerup','pointercancel','touchstart','touchend','keydown','beforeinput','click','contextmenu','change','input','submit','cancel'])window.addEventListener(type,practiceGate,{capture:true,passive:false})
+window.addEventListener('scroll',queueLesson,true)
+for(const target of [window,window.visualViewport])target?.addEventListener('resize',()=>{if(practice)requestAnimationFrame(()=>positionLesson(true))})
+window.visualViewport?.addEventListener('scroll',queueLesson)
+
+// US street names can contain ordinals, apartment numbers and postal codes. Preserve the address as shared.
+function postalPlace(input){
+ const s=input.trim().replace(/\s*[-–]\s*Google (?:Maps|地圖|地图)$/i,'').replace(/\s*·\s*★.*$/,'').trim()
+ if(!s||s.length>600)return null
+ const street=/\b(?:St(?:reet)?|Ave(?:nue)?|Blvd|Boulevard|Rd|Road|Way|Drive|Dr|Lane|Ln|Pl(?:ace)?|Pkwy|Parkway|Hwy|Highway|Ct|Court|Plaza|Square|Terrace|Broadway|Embarcadero|Mall|Cir|Circle|Alley|Trail|Rte|Route)\.?(?=$|[,，\s])/i
+ const region=/\b[A-Z]{2}\s+\d{5}(?:-\d{4})?|(?:USA|United States|美國|美国|California|加利福尼亞|加州)\s*$/i
+ const clean=x=>x.replace(/^[,，·\s]+|[\s,，·]+$/g,'').replace(/\s+[-–]$/,'').trim()
+ const tail=s.match(/^(\d{1,6}\s+.+?[,，]\s*.+?(?:\b[A-Z]{2}\s+\d{5}(?:-\d{4})?(?:\s*[,，]?\s*(?:USA|United States|美國|美国))?))[,，·\s]+(.+)$/i)
+ if(tail&&street.test(tail[1])&&!/^(?:US|USA|United States|美國|美国)$/i.test(tail[2]))return [clean(tail[2]),clean(tail[1])]
+ for(const part of s.matchAll(/(?:^|[\s,，·])(\d{1,6}(?:-\d+)?[a-z]?\s+(?=[^,，·]*[a-z]))/gi)){
+    const pos=part.index+part[0].length-part[1].length
+    const where=s.slice(pos),first=where.split(/[,，·]/)[0]
+    if(!street.test(first)&&!(region.test(where)&&/[,，]/.test(where)))continue
+    return [clean(s.slice(0,pos)),clean(where)]
+ }
+ const reversed=s.match(/^(.+?)[,，·\s]+((?:美國|美国|USA|United States)\s*(?:\d{5}\s*)?(?:加州|加利福尼亞州|CA|California|舊金山|旧金山|San Francisco).*)$/i)
+ if(reversed)return [clean(reversed[1]),clean(reversed[2])]
+ return null
+}
+
+;// Invoice inputs are untrusted. Return plain fields only, never navigation or HTML.
+function invoiceDay(y,m,d){
+ y=+y;if(y<200)y+=1911
+ const s=y+'-'+String(+m).padStart(2,'0')+'-'+String(+d).padStart(2,'0')
+ return y>=1980&&validDay(s)?s:''
+}
+function invoiceMoney(value){
+ const s=String(value).trim().replace(/,/g,'')
+ if(!/^\d{1,8}(\.\d{1,2})?$/.test(s))return null
+ const n=Math.round(+s*100)
+ return Number.isSafeInteger(n)&&n>0&&n<1e10?n:null
+}
+function reviewedInvoice(info,lines,expected){
+ const complete=lines.length&&lines.length===expected&&lines.length<=120&&lines.every(x=>x.name&&x.name.length<=80&&!/[\u0000-\u001f\ufffd]/.test(x.name)&&x.price>0&&Number.isInteger(x.qty)&&x.qty>=1&&x.qty<=9999)&&lines.reduce((n,x)=>n+x.price*x.qty,0)===info.total
+ info.items=complete?lines:[]
+ return info
+}
+function readInvoiceQR(qr){
+ if(typeof qr!=='string'||qr.length<77||qr.length>9000||!/^[A-Z]{2}\d{19}[\da-fA-F]{16}/.test(qr))return null
+ const day=invoiceDay(qr.slice(10,13),qr.slice(13,15),qr.slice(15,17)),total=parseInt(qr.slice(29,37),16)*100
+ if(!day||total<=0||total>=1e10)return null
+ const info={number:qr.slice(0,2)+'-'+qr.slice(2,10),day,total,tw:true}
+ const a=qr.slice(77).split(':'),lines=[]
+ if(a[0]===''&&+a[2]===+a[3]&&+a[3]<=120){
+   for(let i=0;i<+a[3];i++){
+     const k=5+i*3
+     let name=(a[k]||'').trim()
+     if(a[4]==='2'){
+       try{const raw=Uint8Array.from(atob(name),c=>c.charCodeAt(0))
+         try{name=new TextDecoder('utf-8',{fatal:true}).decode(raw)}catch{name=new TextDecoder('big5',{fatal:true}).decode(raw)}
+       }catch{name=''}
+     }
+     lines.push({name,qty:Number(a[k+1]),price:invoiceMoney(a[k+2])})
+   }
+ }
+ return reviewedInvoice(info,lines,+a[3])
+}
+function readSlip(raw){
+ if(!raw||typeof raw!=='string')return null
+ const text=raw.slice(0,16000).normalize('NFKC').replace(/[\u200b\f]/g,'')
+ const flat=text.replace(/[ \t]/g,'')
+ const date=flat.match(/(?:^|\D)(20\d\d|1\d{2}|\d{2})[年./-](\d{1,2})[月./-](\d{1,2})(?!\d)/)
+ const time=flat.match(/(?:^|\D)([01]?\d|2[0-3]):([0-5]\d)(?!\d)/)
+ const serial=flat.match(/\b([A-Z]{2})[-–]?(\d{8})(?!\d)/i)
+ const info={number:serial?serial[1].toUpperCase()+'-'+serial[2]:'',day:date?invoiceDay(...date.slice(1)):'',time:time?time[1].padStart(2,'0')+':'+time[2]:'',total:null,shop:'',tw:!!serial||!!(date&&date[1].length===3)||/NT\$|新臺幣|統一發票|TWD/i.test(flat)}
+ const rows=text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
+ const lines=[];let rank=0
+ for(const [i,row] of rows.entries()){
+   const s=row.replace(/[ \t]/g,'')
+   if(!info.shop&&i<6&&s.length<65&&/(商店|商行|分店|門市|有限公司|餐館|超市|便利店|小吃店|股份公司|[一-龥]店)$/.test(s)&&!/\d{5}/.test(s))info.shop=s
+   if(/小計|未稅|稅額|找零|統一編號|統編|買方|賣方|發票號|現金|SUBTOTAL|CASH|CHANGE|TAX|折扣/i.test(s))continue
+   const marker=s.match(/應付(?:金額)?|實付(?:金額)?|總金額|總計|合計|總額|含稅金額|GRANDTOTAL|AMOUNTDUE|TOTAL|金額/i)
+   if(marker){
+     const part=s.slice(marker.index+marker[0].length)
+     const candidate=part||rows[i+1]||''
+     const last=candidate.match(/(?:^|[^\d.])(\d[\d,]*(?:\.\d{1,2})?)(?:元|圓|TWD|NTD|[＊*T])?$/i)
+     const n=last?invoiceMoney(last[1]):null
+     const priority=marker[0]==='金額'?1:/應付|實付|GRANDTOTAL|AMOUNTDUE/i.test(marker[0])?3:2
+     if(n&&priority>=rank&&!/[-−]/.test(candidate)){info.total=n;rank=priority}
+     continue
+   }
+   const item=row.match(/^(.{1,60}?)\s+(\d{1,4})\s*[xX×*@]\s*\$?([\d,]+(?:\.\d{1,2})?)(?:\s+\$?([\d,]+(?:\.\d{1,2})?))?\s*$/)
+   const single=row.match(/^([^\d$#].{0,53}?)\s+\$?(\d[\d,]*(?:\.\d{1,2})?)\s*[T*]?$/)
+   if(item&&(!item[4]||invoiceMoney(item[4])===invoiceMoney(item[3])*+item[2]))lines.push({name:item[1].trim(),qty:+item[2],price:invoiceMoney(item[3])})
+   else if(single&&!/發票|地址|日期|電話|TEL|CARD|台幣|收據|公司|門市|件數/i.test(single[1]))lines.push({name:single[1].trim(),qty:1,price:invoiceMoney(single[2])})
+ }
+ return info.total||info.day||info.number||info.shop?reviewedInvoice(info,lines,lines.length):null
+}
+const scanWord=()=>teach('掃描發票|Scan receipt|扫描发票|レシート読取|영수증 스캔')
+
+function invoiceButton(size){
+ const shape='<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M2 12h20M8 8h8M8 16h5"/></svg>'
+ return button('scanReceipt',shape,'photoSource scanBtn','',scanWord())
+}
+function scanDialog(){
+ if(!editing||editing.busy)return
+ const form=$('#entry'),dlg=document.createElement('dialog')
+ dlg.id='invoiceDialog'
+ const title=scanWord()
+ const warning=!!form.lines.find(l=>l.product.value||l.price.value||l.spec.value||+l.qty.value!==1)
+ const points=[teach('電子發票請拍清楚左右兩個 QR Code|Include both Taiwan invoice QR codes|电子发票请拍清楚左右两个 QR Code|台湾の電子発票は左右の QR コードを写します|대만 전자영수증은 QR 코드 두 개를 함께 찍으세요'),teach('直式發票請對正，拍到日期和總計|Keep paper receipts upright with date and total visible|直式发票请对正，拍到日期和总计|縦長のレシートは日付と合計まで写します|종이 영수증은 날짜와 합계가 보이게 찍으세요')]
+ if(warning)points.push(teach('辨識成功會取代目前品項，儲存前請核對|Recognized items replace these rows. Review before saving.|识别成功会替换当前商品，保存前请核对|読み取れた明細で現在の商品を置き換えます|인식된 상품으로 기존 항목을 교체합니다'))
+ dlg.innerHTML='<div class="bar dlgtitle"><h2>'+title+'</h2><button type="button" class="icon" aria-label="'+ui('取消','Cancel')+'">'+ic('X')+'</button></div>'+bulletList(points,'hint')+'<div class="actions"><button type="button" class="gold">'+ic('Camera')+ui('拍照','Camera')+'</button><button type="button" class="mint">'+ic('Images')+ui('從相簿選擇','Photo library')+'</button></div>'
+ document.body.appendChild(dlg);dlg.onclose=()=>dlg.remove()
+ dlg.querySelector('.icon').onclick=()=>dlg.close()
+ for(const b of dlg.querySelectorAll('.actions button'))b.onclick=()=>{dlg.close();if(practice){demoInvoice(form);return}choosePhotos(b.classList.contains('gold')?'cam':'album',true)}
+ dlg.showModal()
+}
+function fillInvoice(form,raw){
+ const x=readInvoiceQR(raw?.qr)||readSlip(raw?.text)
+ if(!x)return teach('未讀到發票，請重拍或手動填寫|No receipt detected. Retake or enter manually.|未读到发票，请重拍或手动填写|再撮影するか手入力してください|다시 촬영하거나 직접 입력하세요')
+ const f=form.elements
+ if(x.day)f.date.value=x.day
+ if(x.time)f.time.value=x.time
+ if(x.tw)f.currency.value='TWD'
+ if(x.shop)f.shop.value=x.shop
+ if(x.number&&!f.note.value.includes(x.number))f.note.value=[f.note.value,x.number].filter(Boolean).join(' · ').slice(0,1000)
+ if(x.total){
+   const lines=x.items.length?x.items:[{name:x.shop||teach('發票消費|Receipt|发票消费|レシート|영수증'),qty:1,price:x.total}]
+   form.replaceInvoiceLines(lines)
+   f.bought.checked=true
+ }
+ for(const el of [f.date,f.time,f.currency,f.bought])el.dispatchEvent(new Event('change',{bubbles:true}))
+ form.recalc()
+ if(!x.total)return teach('未辨識出總額，請手動輸入|Total not recognized. Enter manually.|未识别出总额，请手动输入|合計を手入力してください|합계를 직접 입력하세요')
+ const duplicate=x.number&&data.records.some(r=>r.note?.includes(x.number))
+ return (duplicate?teach('此發票可能已登錄|Possible duplicate|此发票可能已登记|登録済みの可能性があります|중복 가능성 있음'):x.items.length?teach('已帶入明細|Items filled|已带入明细|明細を入力しました|항목 입력됨'):teach('僅帶入總額|Total only|仅带入总额|合計のみ|합계만'))+' · '+formatCash(x.total,f.currency.value)+' · '+teach('請核對後儲存|Review before saving|请核对后保存|確認して保存|확인 후 저장')
+}
+
+// Only the home and ledger calendars own a budget. Use the exact, inclusive date pair.
+function rangeTools(p,focus=true,status=''){
+ const {a,b}=p.dataset, key=a+'/'+b, pane=p.querySelector('.manualPane')
+ const bag=p.querySelector('.savedBag')
+ if(!bag)return
+ paintRangeBag(p,a,b)
+ bag.setAttribute('aria-expanded','true')
+ const entries=Object.keys(data.budgets).reverse()
+ const list=entries.map(k=>button('calBudget','<span>'+periodText(...k.split('/'))+'</span><b>'+budgetCash(data,k)+'</b>','bar'+(k===key?' currentRange':''),k)).join('')
+ const title=ui('已設預算','Saved budgets')
+ pane.innerHTML=periodEditor(a,b).replaceAll('periodAmount','rangeAmount').replace('dayBudget periodBudget','dayBudget periodBudget rangeBudget')+
+  '<div class="rangeReply" role="status"></div>'+(list?'<section class="savedGroup"><b>'+title+'</b><div class="menu savedBudgets">'+list+'</div></section>':'')
+ const form=pane.querySelector('.rangeBudget'), field=form.elements.dayAmount
+ const reply=pane.querySelector('.rangeReply')
+ reply.textContent=status
+ field.addEventListener('input',()=>reply.textContent='')
+ bindQuickBudget(form,p)
+ if(focus&&!practice){field.focus({preventScroll:true});field.select()}
+}
+function resetRangeTools(p){
+ p.querySelector('.savedBag')?.setAttribute('aria-expanded','false')
+ p.querySelector('.manualPane').replaceChildren()
+}
+function budgetTip(){
+ return teach('點日期左邊的錢袋，輸入預算後按 ✓|Tap the bag to the left of the dates, enter a budget and tap ✓|点日期左侧的钱袋，输入预算后按 ✓|日付左の袋を押し、予算を入力して ✓ で保存|날짜 왼쪽 돈주머니를 누르고 예산 입력 후 ✓')
+}
+
+function bagLabel(a,b){
+ const key=a+'/'+b
+ return periodBudgetName()+' · '+periodText(a,b)+' · '+(Object.hasOwn(data.budgets,key)?budgetCash(data,key):ui('未設定','Not set'))
+}
+function paintRangeBag(p,a,b){
+ const bag=p.querySelector('.savedBag')
+ if(!bag)return
+ bag.classList.toggle('budgetSet',Object.hasOwn(data.budgets,a+'/'+b))
+ bag.setAttribute('aria-label',bagLabel(a,b))
+}
+
+function bagTip(){
+ return teach('灰色表示尚未設定，金色表示已設預算|Gray means no budget yet. Gold means a budget is set.|灰色表示尚未设置，金色表示已设预算|灰色は予算未設定、金色は設定済み|회색은 예산 미설정, 금색은 설정 완료')
+}
+
+// No native calls, photos, preferences or ledger writes during either exercise.
+function demoInvoice(form){
+ if(practice?.id!==5)return
+ const day=today(),key=String(+day.slice(0,4)-1911).padStart(3,'0')+day.slice(5).replace('-','')
+ const a=teach('綠茶|Green tea|绿茶|緑茶|녹차'),b=teach('紅茶|Black tea|红茶|紅茶|홍차')
+ const qr='PS00000001'+key+'12340000004C000000500000000012345678abcdefghijklmnopqrstuv==:**********:2:2:1:'+a+':1:35:'+b+':1:45'
+ photoMessage(fillInvoice(form,{qr}))
+}
+
+
+// Web receipts. Images stay in this page and the same-origin OCR worker.
+function scanWebPhoto(source){
+ const state=editing,form=$('#entry')
+ if(!state||state.busy||!form)return
+ const picker=document.createElement('input')
+ picker.type='file';picker.accept='image/*'
+ if(source==='cam')picker.setAttribute('capture','environment')
+ picker.onchange=()=>{if(picker.files[0]&&editing===state)importWebReceipt(picker.files[0],form,state)}
+ picker.click()
+}
+function receiptCodes(canvas){
+ const context=canvas.getContext('2d',{willReadFrequently:true})
+ let left='',right=''
+ // The two Taiwan invoice codes can be on opposite sides of the same image.
+ for(const [x,width] of [[0,canvas.width],[0,Math.ceil(canvas.width*.54)],[Math.floor(canvas.width*.46),Math.ceil(canvas.width*.54)]]){
+   const image=context.getImageData(x,0,width,canvas.height)
+   const decoded=jsQR(image.data,width,canvas.height,{inversionAttempts:'dontInvert'})
+   if(!decoded)continue
+   let code=decoded.data
+   if(decoded.binaryData?.length&&(!code||code.includes('\ufffd'))){
+     const bytes=new Uint8Array(decoded.binaryData)
+     try{code=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{code=new TextDecoder('big5').decode(bytes)}
+   }
+   if(code.startsWith('**'))right=code.slice(2)
+   else if(readInvoiceQR(code))left=code
+   if(left&&(right||readInvoiceQR(left).items.length))break
+ }
+ if(!left)return null
+ return right&&readInvoiceQR(left+right)?.items.length?left+right:left
+}
+let recognitionScript
+async function receiptText(canvas,job){
+ if(!recognitionScript)recognitionScript=new Promise((resolve,reject)=>{
+   const script=document.createElement('script')
+   script.src='ocr/tesseract.min.js';script.onload=resolve
+   script.onerror=()=>{recognitionScript=null;script.remove();reject(Error('OCR offline'))}
+   document.head.append(script)
+ })
+ await recognitionScript
+ if(job.cancelled)return ''
+ const url=file=>new URL('ocr/'+file,location.href).href
+ const worker=await Tesseract.createWorker(['chi_tra','eng'],1,{
+   workerPath:url('worker.min.js'),workerBlobURL:false,corePath:url('tesseract-core-lstm.wasm.js'),
+   langPath:url(''),cacheMethod:'none',errorHandler:()=>{}
+ })
+ if(job.cancelled){await worker.terminate();return ''}
+ job.worker=worker
+ await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'})
+ return (await worker.recognize(canvas)).data.text
+}
+async function importWebReceipt(file,form,state){
+ if(editing!==state||state.busy||!form.isConnected)return
+ const job={cancelled:false},src=URL.createObjectURL(file)
+ let timer
+ state.cancelScan=()=>{job.cancelled=true;clearTimeout(timer);job.worker?.terminate();job.worker=null}
+ state.busy=true;form.querySelector('.save').disabled=true;preview()
+ const active=()=>editing===state&&form.isConnected&&!job.cancelled
+ try{
+   photoMessage(teach('正在辨識發票…|Reading receipt…|正在识别发票…|読み取り中…|영수증 인식 중…'),'busy')
+   const img=new Image()
+   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=src})
+   if(!active())return
+   const canvas=document.createElement('canvas'),ratio=Math.min(1,2000/Math.max(img.width,img.height))
+   canvas.width=Math.max(1,Math.round(img.width*ratio));canvas.height=Math.max(1,Math.round(img.height*ratio))
+   const context=canvas.getContext('2d',{willReadFrequently:true})
+   context.fillStyle='white';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(img,0,0,canvas.width,canvas.height)
+   const qr=receiptCodes(canvas)
+   let text=''
+   if(!qr){
+     photoMessage(teach('辨識文字中，首次需連網下載語言檔…|Reading text. First use needs an internet connection…|首次识别需联网下载语言包…|初回はオンラインで辞書を取得します…|첫 사용 시 인터넷 연결이 필요해요…'),'busy')
+     text=await Promise.race([receiptText(canvas,job),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),60000)})])
+   }
+   if(!active())return
+   const image=await jpeg(src)
+   if(!active())return
+   state.photos.push(image)
+   const result=fillInvoice(form,{qr,text})
+   photoMessage(result)
+ }catch{
+   if(active())photoMessage(teach('無法辨識，請確認連線後重拍或手動輸入|Check your connection and retake, or enter manually.|无法识别，请检查网络后重拍或手动输入|接続を確認し再撮影または手入力してください|연결 확인 후 다시 촬영하거나 직접 입력하세요'),'error')
+ }finally{
+   URL.revokeObjectURL(src);state.cancelScan();delete state.cancelScan
+   if(editing===state){state.busy=false;form.querySelector('.save').disabled=false;preview();modal.scrollTop=0}
+ }
 }

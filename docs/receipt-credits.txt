@@ -1,0 +1,6 @@
+jsqr 1.4.0
+tesseract.js 5.1.1
+tesseract.js-core 5.1.1
+@tesseract.js-data/chi_tra 1.0.0
+@tesseract.js-data/eng 1.0.0
+Apache License 2.0 — see apache-license.txt. Additional bundled notices in ocr/*.LICENSE.txt.
