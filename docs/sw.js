@@ -1,6 +1,6 @@
 'use strict';
 const prefix='ps-mobile:'+self.registration.scope+':';
-const CACHE=prefix+'061-1';
+const CACHE=prefix+'085-1';
 const files=['index.html','style.css','install.css','model.js','app.js','install.js','icons.js','mark.png','icon192.png','icon512.png','manifest.webmanifest','qr.js'];
 const path=name=>new URL(name,self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
