@@ -1,6 +1,11 @@
 'use strict';
 const prefix='ps-mobile:'+self.registration.scope+':';
-const CACHE=prefix+'086-1';
+const RELEASE='0.8.11';
+const CACHE=prefix+'release-'+RELEASE;
+self.addEventListener('message',event=>{
+ if(event.data?.action==='version')event.ports[0]?.postMessage(RELEASE);
+ if(event.data?.action==='activate'&&event.data.version===RELEASE)event.waitUntil(self.skipWaiting())
+});
 const files=['index.html','style.css','install.css','model.js','app.js','install.js','icons.js','mark.png','icon192.png','icon512.png','manifest.webmanifest','qr.js','jsQR.js'];
 const path=name=>new URL(name,self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -11,9 +16,12 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    const type=res.headers.get('content-type')||'';
    if(!res.ok||res.redirected||(name.endsWith('.js')&&!type.includes('javascript'))||(name!=='index.html'&&type.includes('text/html')))throw Error(name);
    if(name==='index.html'&&!(await res.clone().text()).includes('id="installGuide"'))throw Error('Invalid shell');
+   if(name==='app.js'&&!(await res.clone().text()).includes("const pwaRelease='"+RELEASE+"'"))throw Error('Release incomplete');
    await cache.put(url,res)
  }));
- await self.skipWaiting()
+ // 0.8.6 has no update control. Subsequent versions wait for consent or all windows to close.
+ const previous=(await caches.keys()).some(k=>k.startsWith(prefix+'release-')&&k!==CACHE);
+ if(!previous)await self.skipWaiting()
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==CACHE)await caches.delete(key);
@@ -37,12 +45,7 @@ self.addEventListener('fetch',event=>{
      }
      return asset;
    }
-   try{
-     const res=await fetch(req);
-     if(res.status<500)return res;
-     return await cache.match(key)||res
-   }catch{
-     return await cache.match(key)||Response.error()
-   }
+   // Only serve the app shell from the activated release. Ledger and photos are in IndexedDB.
+   return await cache.match(key)||fetch(req)
  })())
 });

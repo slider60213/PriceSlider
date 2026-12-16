@@ -977,3 +977,26 @@ input,select,textarea{font-size:max(16px,1em)}
 #entry .entryClockIcon input[type=time]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0}
 #entry .entryClockIcon:focus-within{outline:2px solid var(--pine)}
 @media (pointer:coarse){#entry input:not([hidden]),#entry select,#entry .lineCell input:not([hidden]){font-size:16px}}
+
+.bar.title .orderButton,.bar.title button[data-act="back"]{background:#fff;border:1px solid #d4dfd5;color:var(--pine);border-radius:14px}
+.bar.title .orderButton:active,.bar.title button[data-act="back"]:active{background:#e5f3eb;transform:none}
+.accountTotals{display:flex;align-items:stretch;gap:0;margin:8px 0 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.accountTotals>div{min-width:0;flex:1;display:grid;gap:5px;align-content:start}
+.accountTotals>div+div{border-left:1px solid var(--line);padding-left:14px}
+.accountTotals>div:first-child:not(:only-child){padding-right:10px}
+.accountTotals>div:only-child{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+.accountTotals span{color:#465e54;font-weight:600;font-size:.91rem}
+.accountTotals strong{font-size:1.08rem;line-height:1.35;font-variant-numeric:tabular-nums;color:var(--pine);overflow-wrap:anywhere}
+.accountTotals strong.bad{color:var(--red)}
+.accountStats>section{min-width:0}
+#spendViewport{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;max-width:540px;margin:auto;cursor:grab}
+#spendViewport:active{cursor:grabbing}
+.spendPanel{--over-tint:#f7d7d2;--paid-ink:var(--pine);--over-ink:#8e2e26}
+.spendPanel .chartHeading{position:relative;z-index:2}
+#app .spendPanel .chartHeading .tipButton{font-size:var(--section-size);font-weight:var(--heading-weight);min-height:40px;line-height:1.4}
+.spendPanel .chartTip:not([hidden]){max-width:min(100%,340px)}
+.spendPanel .bandHit:focus-visible{outline:2px solid var(--pine);outline-offset:-2px}
+.spendPanel .spendAmount{font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
+.spendPanel .spentEdge{stroke:#45695d;stroke-width:1.1}
+.spendPanel .debtEdge{stroke:#ac5147}
+@media(max-width:350px){.accountTotals strong{font-size:1rem}.accountTotals>div+div{padding-left:9px}}

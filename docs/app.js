@@ -24,8 +24,8 @@ function closeBox(){endPhotoJob();modal.close();modal.innerHTML='';editing=null}
 function box(title,body,klass=''){modal.className=klass;modal.innerHTML='<div class="bar dlgtitle"><h2 id="dlgTitle">'+title+'</h2>'+ib('close','X',ui('關閉','Close'))+'</div>'+body;modal.setAttribute('aria-labelledby','dlgTitle');if(!modal.open)modal.showModal();modal.scrollTop=0}
 function confirmBox(t,msg,action,label,id='',cl='danger'){box(t,'<p>'+msg+'</p><div class="actions">'+button('close',ui('取消','Cancel'),'muted')+button(action,label,cl,id)+'</div>')}
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 0.8.6 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
- lessonMenuButton()+installEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 0.8.11 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ lessonMenuButton()+installEntry()+checkEntry()+soundEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'))}
 function pageTitle(){
  const title=detail?(detail.length===1?ui('單品歷史','Price history'):ui('多商品比價','Compare prices')):[ui('商品紀錄','Items'),ui('商品比價','Compare prices'),ui('收支狀況','Budget overview')][tab];
@@ -35,7 +35,7 @@ function render(top=true){
  if(tab!==1){if(filter){filter=0;selected.clear()}}
  const pages=[ui('首頁','Home'),ui('比價','Compare'),ui('記帳','Budget')];head.innerHTML='<div class="headwrap">'+ib('preferences','GlobePS',ui('語言與幣別','Language & currency'),'','globePS')+ui('<button type="button" class="brand" data-act="profiles" aria-label="Price Slider 開發者連結" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>','<button type="button" class="brand" data-act="profiles" aria-label="Price Slider Developer links" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>')+tabOrder.map(i=>button('tab',ic(['House','ChartNoAxesCombined','Wallet'][i])+pages[i],tab===i?'active':'',i)).join('')+'</nav><div class="tools">'+ib('menu','Ellipsis',ui('帳本選單','Ledger menu'))+'</div></div>';
  app.innerHTML=(tab===0&&!detail?'':pageTitle())+
- (!detail&&tab!==0?searchBox()+(tab===1?compareFilters():''):'')+
+ (!detail&&tab===1?searchBox()+compareFilters():'')+
  '<div id="body"></div>';
  update();if(top)scrollTo(0,0)
 }
@@ -802,7 +802,7 @@ const comparison=(()=>{
    if(j>i)row.nextElementSibling.after(row);else row.previousElementSibling.before(row);
    row.querySelector('.legendHit').focus()
  });
- return {panel,dialog,apply,tipButton,saveChart(){const values=[owner,span,full,order,view,limits,origin,prices,priceLimits,unitKey],h=[...hidden],l=[...lit];return ()=>{finish(true);cancelChart();lastTap=null;[owner,span,full,order,view,limits,origin,prices,priceLimits,unitKey]=values;hidden.clear();lit.clear();h.forEach(x=>hidden.add(x));l.forEach(x=>lit.add(x))}},viewport:()=>({start:view[0],width:view[1]-view[0],busy:!!zoom}),range:()=>span,all:()=>full.slice(),reset:()=>apply(...full)}
+ return {panel,dialog,apply,tipButton,axesScale,rangeAt,closeTips,saveChart(){const values=[owner,span,full,order,view,limits,origin,prices,priceLimits,unitKey],h=[...hidden],l=[...lit];return ()=>{finish(true);cancelChart();lastTap=null;[owner,span,full,order,view,limits,origin,prices,priceLimits,unitKey]=values;hidden.clear();lit.clear();h.forEach(x=>hidden.add(x));l.forEach(x=>lit.add(x))}},viewport:()=>({start:view[0],width:view[1]-view[0],busy:!!zoom}),range:()=>span,all:()=>full.slice(),reset:()=>apply(...full)}
 })();
 
 function priceBack(){const scan=$('#invoiceDialog[open]');if(practice){endPractice();return true}if(scan){scan.close();return true}
@@ -817,16 +817,14 @@ function priceBack(){const scan=$('#invoiceDialog[open]');if(practice){endPracti
  return false
 }
 function account(){
- const [a,b]=range,q=term[2],report=accountingReport(q),{budget,rows,remaining}=report;
- return tabs('range',accountChoices(),preset,'accountChoices')+
- '<div class="bar day">'+button('rangeEdit',ic('CalendarRange')+a.replaceAll('-','/')+(a===b?'':' – '+b.slice(a.slice(0,4)===b.slice(0,4)?5:0).replaceAll('-','/')),'link')+'</div>'+
- periodEditor(a,b)+
- '<div class="columns accountStats">'+spendingChart(report)+
- '<section>'+ui('<div class="bar read">累計支出<b>','<div class="bar read">Total spent<b>')+report.spentText+'</b></div>'+
- (budget==null?'':'<div class="bar read">'+(remaining<0?ui('超支金額','Over budget'):ui('剩餘預算','Remaining'))+'<strong class="'+(remaining<0?'bad':'good')+'">'+formatCash(Math.abs(remaining),report.code)+'</strong></div>')+
- (q?ui('<div class="bar read">搜尋小計<b>','<div class="bar read">Subtotal<b>')+sumCash(rows)+'</b></div>':'')+
- button('ledgerDays',ui('消費明細','Purchases'),'muted full cross')+'</section></div>'+
- (q?ui('<h2 class="day">符合的消費紀錄</h2><div class="rows">','<h2 class="day">Matching purchases</h2><div class="rows">')+sortTools('matches')+(rows.length?receiptRows(sortedReceipts(rows,'matches'),true):blank(ui('沒有符合的消費','No matching purchases')))+'</div>':'')
+ const [date,homeEnd]=range,report=accountingReport(),{budget,remaining}=report;
+ const title=(date===today()?ui('今天 ','Today '):date.slice(0,4)!==today().slice(0,4)?date.slice(0,4)+ui(' 年 ',' / '):'')+showDay(date);
+ const controls=rangeDateButton(title,date,homeEnd,'rangeEdit')+quickBudget(date+'/'+homeEnd,true);
+ const over=remaining<0;
+ const balance=budget==null?'':'<div><span>'+(over?ui('超支金額','Over budget'):ui('剩餘預算','Remaining'))+'</span><strong class="'+(over?'bad':'good')+'">'+formatCash(Math.abs(remaining),report.code)+'</strong></div>';
+ const totals='<div class="accountTotals"><div><span>'+ui('累計支出','Total spent')+'</span><strong>'+report.spentText+'</strong></div>'+balance+'</div>';
+ return tabs('range',accountChoices(),preset,'accountChoices')+'<div class="bar day homeDate">'+controls+'</div>'+
+ '<div class="columns accountStats">'+spendingChart(report)+'<section>'+totals+button('ledgerDays',ui('消費明細','Purchases'),'muted full cross')+'</section></div>'
 }
 
 async function saveFile(){
@@ -862,6 +860,8 @@ document.addEventListener('click',async e=>{
  case 'tab':switchTab(+id);break;
  case 'preferences':preferencesBox();break;
  case 'menu':toolsMenu();break;
+ case 'clickSound':toggleClickSound();break;
+ case 'checkVersion':await checkVersion(b);break;
  case 'installGuide':closeBox();openInstallGuide(false);break;case 'scanReceipt':scanDialog();break;case 'learn':lessonMenu();break;case 'manual':lessonManual();break;case 'exercise':startPractice(+id);break;
  case 'profiles':profilesBox();break;
  case 'openProfile':followProfile(e,b);break;
@@ -970,7 +970,8 @@ function applyHome(a,b=a){
  month=date.slice(0,7);syncAccount(date,homeEnd);
  tab=0;detail=null;if(modal.open)closeBox();render();
 }
-function homeDateButton(title){
+function homeDateButton(title){return rangeDateButton(title,date,homeEnd,'date')}
+function rangeDateButton(title,date,homeEnd,action){
  let label,caption;
  if(date===homeEnd){
    label=title;
@@ -980,7 +981,7 @@ function homeDateButton(title){
    label=stampDay(date)+ui(' 至 ',' to ')+stampDay(homeEnd)+ui('，共 ',',  ')+countDays(date,homeEnd)+ui(' 天',' days');
    caption=periodText(date,homeEnd).length>16?'<span class="twoDates">'+stampDay(date)+'<br>'+stampDay(homeEnd)+'</span>':'<span class="datePair">'+periodText(date,homeEnd)+'</span>'
  }
- return ui('<button type="button" class="calendarButton" data-act="date" aria-haspopup="dialog" aria-controls="modal" aria-label="選擇日期，','<button type="button" class="calendarButton" data-act="date" aria-haspopup="dialog" aria-controls="modal" aria-label="Select dates, ')+label+'">'+ic('CalendarDays',21)+caption+ic('ChevronDown',17)+'</button>'
+ return ui('<button type="button" class="calendarButton" data-act="'+action+'" aria-haspopup="dialog" aria-controls="modal" aria-label="選擇日期，','<button type="button" class="calendarButton" data-act="'+action+'" aria-haspopup="dialog" aria-controls="modal" aria-label="Select dates, ')+label+'">'+ic('CalendarDays',21)+caption+ic('ChevronDown',17)+'</button>'
 }
 function homeRows(shown,groupByDay=date!==homeEnd){
  if(!groupByDay)return '<div class="rows">'+receiptRows(shown)+'</div>';
@@ -1306,10 +1307,10 @@ function attachRangePicker(){
 }
 attachRangePicker();
 
-function quickBudget(){
- const key=homeKey(),amount=displayBudget(data,key),code=preferences.currency,name=budgetName();
+function quickBudget(key=homeKey(),account=false){
+ const amount=displayBudget(data,key),code=preferences.currency,name=account?periodBudgetName():budgetName();
  const bag=budgetBag();
- return '<form class="dayBudget'+(Object.hasOwn(data.budgets,key)?'':' noBudget')+'" autocomplete="off"><label>'+bag+'<span><small><b>'+code+'</b></small><input aria-label="'+name+' ('+code+')" enterkeyhint="done" inputmode="decimal" name="dayAmount" maxlength="11" placeholder="—" value="'+(Number.isFinite(amount)?amount/100:'')+'"></span></label>'+
+ return '<form class="dayBudget'+(account?' periodBudget':'')+(Object.hasOwn(data.budgets,key)?'':' noBudget')+'" autocomplete="off"><label>'+bag+'<span><small><b>'+code+'</b></small><input '+(account?'id="periodAmount" ':'')+'aria-label="'+name+' ('+code+')" enterkeyhint="done" inputmode="decimal" name="dayAmount" maxlength="11" placeholder="—" value="'+(Number.isFinite(amount)?amount/100:'')+'"></span></label>'+
  ui('<button type="submit" aria-label="儲存','<button type="submit" aria-label="Save')+name+ui('" title="儲存','" title="Save')+name+'">'+ic('Check',20)+'</button></form>';
 }
 function bindQuickBudget(form=$('#app .dayBudget'),picker=null){
@@ -1643,7 +1644,7 @@ function switchTab(next){
 function attachTabSwipe(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let gesture=null,animation=null,ignoreClick=false;
- const excluded='#pricePlot,.legendList,dialog,nav,input,textarea,select,label,[contenteditable],.rangePicker,.dayBudget,.search,.entryChoices,.photoStage,.rowPhotos,.stamp,.dateField';
+ const excluded='#spendViewport,#pricePlot,.legendList,dialog,nav,input,textarea,select,label,[contenteditable],.rangePicker,.dayBudget,.search,.entryChoices,.photoStage,.rowPhotos,.stamp,.dateField';
  const blocked=()=>(!!practice&&!practice.step?.slide)||modal.open||photoViewer||!!document.querySelector('dialog[open]');
  function settle(offset){
    app.style.transform='';
@@ -1776,10 +1777,9 @@ function receiptRows(rows,dated=false){
    return '<div class="row purchase" data-row="'+first.id+'"><div class="purchaseTop">'+
     (rowPhotos(first)||thumbnail(first))+
     '<button type="button" class="purchaseToggle" data-act="receiptOpen" aria-expanded="false">'+
-    '<strong>'+esc(title)+'</strong><b>'+sumCash(rs)+'</b>'+
+    '<strong>'+esc(title)+'</strong><b>'+sumCash(rs)+'<small class="'+(first.bought?'good':'warn')+'">'+(first.bought?ui('已購買','Bought'):ui('只記價格','Price only'))+'</small></b>'+
     (loc?'<span class="purchasePlace">'+ic('PinPS',16)+esc(loc).replace(/(\d+(?:-\d+)?\s*號)/g,'<span class="streetNo">$1</span>')+'</span>':'')+
-    '<span class="purchaseMeta"><span class="lineCount">'+receiptTitle(rs)+ic('ChevronDown',16)+'</span>'+esc(time)+
-    (!first.bought?'<span class="warn">'+ui('只記價格','Price only')+'</span>':'')+'</span></button>'+
+    '<span class="purchaseMeta"><span class="lineCount">'+receiptTitle(rs)+ic('ChevronDown',16)+'</span>'+esc(time)+'</span></button>'+
     ib('receiptActions','EllipsisVertical',ui('商品操作','Item actions'),first.id,'more')+'</div>'+
     '<div class="purchaseDetails" hidden>'+sub+'</div></div>'
  }).join('')
@@ -2065,63 +2065,127 @@ function chartControls(page,pages,start,n){
  const nav=(dir,label,icon)=>page+dir>=0&&page+dir<pages?ib('chartPage',icon,label,page+dir):'<span class="pageSpace"></span>';
  return '<div class="chartPages">'+nav(-1,prev,'ChevronLeft')+'<small>'+caption+'</small>'+nav(1,next,'ChevronRight')+'</div>'
 }
-function spendingChart(report){
- const {budget,spent,code}=report;
- if((budget==null&&!spent)||!Number.isFinite(spent)||(budget!=null&&!Number.isFinite(budget)))return '';
+// Monetary values stay in integer cents. Fit both sides of zero on the same grid.
+function spendingScale(positive,negative){
+ if(!positive&&!negative)positive=100;
+ const span=positive+negative;
+ const unit=10**Math.floor(Math.log10(Math.max(1,span/5)));
+ for(const factor of [1,2,2.5,5,10,20]){
+   const step=unit*factor;
+   if(!Number.isInteger(step)||(span>=500&&step%100))continue;
+   const above=Math.ceil(positive/step),below=Math.ceil(negative/step);
+   if(above+below>5)continue;
+   return {step,above,below,scale:176/((above+below||1)*step)}
+ }
+}
+function spendingModel(report){
  const {days,positive,negative}=spendingDays(report);
  const {start,n,page,pages}=chartPaging(days);
  const title=calText('預算與支出','Budget & spending','预算与支出','予算と支出','예산 및 지출');
  const desc=periodText(...range)+' · '+title+' · '+report.spentText;
- let svg='<svg class="plot spendingPlot" viewBox="0 0 364 230" role="group" aria-label="'+esc(desc)+'">';
- // One linear money scale across the entire period. Never reserve space for absent debt.
- const extent=positive+negative||100,scale=176/extent,zero=194-negative*scale;
- const ticks=new Intl.NumberFormat(preferences.language,{notation:'compact',maximumFractionDigits:2});
- function tick(value){
-   const y=zero-value*scale,text=ticks.format(value/100);
+ const {step,above,below}=spendingScale(positive,negative);
+ const fullX=[0,n],fullY=[-below*step,above*step];
+ let budget=report.budget;
+ if(budget!=null)for(const day of days.values()){
+   if(day.date>=start)break;
+   budget-=day.covered
+ }
+ return {days,start,n,page,pages,title,desc,budget,code:report.code,step,fullX,fullY,x:fullX,y:fullY}
+}
+function spendingChart(report){
+ const {budget,spent}=report;
+ if((budget==null&&!spent)||!Number.isFinite(spent)||(budget!=null&&!Number.isFinite(budget)))return '';
+ const model=spendingModel(report),{title,start,n,page,pages}=model;
+ const {graphic,tip}=spendingGraphic(model);
+ const help=[calText('點一下長條，查看當日明細。','Tap a bar for daily purchases.','点一下柱形查看当日明细。','棒をタップして当日の明細を表示します。','막대를 눌러 그날의 내역을 확인하세요。'),...guideLines('zoomX'),calText('雙指縱向縮放金額','Pinch vertically for amounts','双指纵向缩放金额','縦にピンチで金額を拡大縮小','두 손가락으로 세로 조절 시 금액 확대·축소'),...guideLines('zoomXY','pan','reset')];
+ return '<section class="panel spendPanel"><div class="bar chartHeading">'+comparison.tipButton('spendingHelp',title,help)+chartControls(page,pages,start,n)+'</div><div id="spendViewport">'+graphic+'</div><div class="smallAmounts">'+tip+'</div></section>'
+}
+function spendingGraphic(model){
+ const {budget,code,desc,start,n,pages,days,x:[left,right],y:[low,high]}=model;
+ const stride=304/(right-left),scale=176/(high-low),zero=194+low*scale;
+ const step=model.y===model.fullY?model.step:Math.min(model.step,spendingScale(high-low,0).step);
+ let svg='<svg class="plot spendingPlot" viewBox="0 0 364 230" role="group" aria-label="'+esc(desc)+'"><defs><clipPath id="spendBounds"><rect x="53" y="17" width="306" height="178"/></clipPath></defs>';
+ const amounts=new Intl.NumberFormat(preferences.language,{maximumFractionDigits:2});
+ const compact=new Intl.NumberFormat(preferences.language,{notation:'compact',maximumFractionDigits:2});
+ const useCompact=compact.format(low/100)!==compact.format((low+step)/100)&&compact.format(high/100)!==compact.format((high-step)/100);
+ for(let i=Math.ceil(low/step);i<=Math.floor(high/step);i++){
+   const value=i*step||0,y=zero-value*scale,full=amounts.format(value/100);
+   const text=full.length>7&&useCompact?compact.format(value/100):full;
    svg+='<path d="M54 '+y+'H358" class="'+(value?'grid':'zero')+'"/><text class="tickValue" x="48" y="'+(y+4)+'" text-anchor="end"'+(text.length>7?' textLength="47" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(text)+'</text>'
  }
- function marks(amount,dir){
-   if(amount*scale<15)return;
-   const count=Math.min(amount,Math.max(1,Math.round(4*amount/extent)));
-   for(let i=1;i<=count;i++)tick(dir*Math.round(i*amount/count))
- }
- marks(negative,-1);tick(0);marks(positive||(!negative?extent:0),1);
- const w=176/(pages>1?7:n),edge='#042733';
+ const w=Math.min(282,Math.min(176,244/(pages>1?7:n))*n/(right-left)),edge='#3a675b';
+ const small=new Map();
+ let lastLabel=-Infinity;
  let remaining=budget;
- if(remaining!=null)for(const day of days.values()){
-   if(day.date>=start)break;
-   remaining-=day.covered
- }
  for(let i=0;i<n;i++){
    const date=plus(start,i),day=days.get(date)||{items:[],covered:0,over:0};
-   const total=day.covered+day.over,center=54+304*(i+.5)/n,x=center-w/2;
+   const total=day.covered+day.over,center=54+stride*(i+.5-left),x=center-w/2;
+   const startX=Math.max(54,center-stride/2),endX=Math.min(358,center+stride/2);
+   if(startX>=endX){if(remaining!=null)remaining-=day.covered;continue}
+   const labelLeft=Math.max(54,x),labelRight=Math.min(358,x+w),labelWidth=labelRight-labelLeft;
    const y0=zero-day.covered*scale;
-   svg+='<g class="balanceColumn" data-end="'+date+'">';
+   svg+='<g class="balanceColumn" data-end="'+date+'"><g clip-path="url(#spendBounds)">';
    if(remaining>0)svg+='<rect class="budgetLimit" data-cents="'+remaining+'" x="'+x+'" y="'+(zero-remaining*scale)+'" width="'+w+'" height="'+remaining*scale+'" fill="none" stroke="'+edge+'" stroke-width="1.6" stroke-dasharray="6 4"/>';
-   const segment=(pos,amount,fill,cl)=>amount>0?'<rect class="'+cl+'" data-cents="'+amount+'" x="'+x+'" width="'+w+'" y="'+pos+'" height="'+amount*scale+'" fill="'+fill+'"/>':'';
+   function segment(pos,amount,fill,cl){
+     if(!(amount>0))return '';
+     const full=amount*scale,text=amounts.format(amount/100);
+     const top=Math.max(pos,18),h=Math.min(194,pos+full)-top;
+     if(h<=0||labelWidth<=0)return '';
+     const ink=cl==='excess'?'var(--over-ink)':'var(--paid-ink)';
+     let block='<rect class="'+cl+'" data-cents="'+amount+'" x="'+x+'" width="'+w+'" y="'+pos+'" height="'+full+'" fill="'+fill+'"/>';
+     // Allow room for the receipt dividers and the outline. Never distort a bar to fit the text.
+     const em=text.replace(/[.,\s]/g,'').length*.65+(text.match(/[.,\s]/g)||[]).length*.35;
+     const horizontal=Math.min(15,(labelWidth-5)/em,(h-3)/1.1);
+     const vertical=Math.min(15,(h-5)/em,(labelWidth-3)/1.1);
+     const rotate=horizontal<12&&vertical>horizontal;
+     const size=Math.floor(rotate?vertical:horizontal);
+     if(size<11){
+       if(!small.has(date))small.set(date,[]);
+       small.get(date).push({text,fill,ink});
+       return block
+     }
+     const transform='translate('+((labelLeft+labelRight)/2)+' '+(top+h/2)+')'+(rotate?' rotate(-90)':'');
+     return block+'<text class="spendAmount" aria-hidden="true" text-anchor="middle" dy=".35em" transform="'+transform+'" style="fill:'+ink+';font-size:'+size+'px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none">'+esc(text)+'</text>'
+   }
    let dividers='',used=0,over=0,previous=0;
    for(const g of day.items){
      const y=y0+(used+over)*scale;
-     svg+=segment(y0+used*scale,g.covered,paidFill,'inBudget')+segment(zero+over*scale,g.over,overFill,'excess');
+     svg+=segment(y0+used*scale,g.covered,'var(--mint)','inBudget')+segment(zero+over*scale,g.over,'var(--over-tint)','excess');
      const divider=Math.min(1.6,Math.min(previous,g.value)*scale*.45);
      if(divider>0)dividers+='<line class="receiptDivider" x1="'+x+'" x2="'+(x+w)+'" y1="'+y+'" y2="'+y+'" stroke="white" stroke-width="'+divider+'"/>';
      used+=g.covered;over+=g.over;previous=g.value
    }
    svg+=dividers;
-   if(total>0)svg+='<rect class="spentEdge" x="'+x+'" y="'+y0+'" width="'+w+'" height="'+(total*scale)+'" fill="none" stroke="'+edge+'" stroke-width="1.4"/>';
+   if(total>0)svg+='<rect class="spentEdge'+(day.covered?'':' debtEdge')+'" x="'+x+'" y="'+y0+'" width="'+w+'" height="'+(total*scale)+'" fill="none" stroke="'+edge+'" stroke-width="1.4"/>';
    if(day.covered&&day.over)svg+='<line x1="'+x+'" x2="'+(x+w)+'" y1="'+zero+'" y2="'+zero+'" stroke="#526e64" stroke-width="1.4"/>';
-   svg+='<text class="tickDate" x="'+center+'" y="219" text-anchor="middle">'+md(date)+'</text>';
+   svg+='</g>';
+   const dateX=Math.min(338,Math.max(74,center));
+   if((center>=54&&center<=358||labelWidth>36)&&dateX-lastLabel>=38){
+     lastLabel=dateX;
+     svg+='<text class="tickDate" x="'+dateX+'" y="219" text-anchor="middle">'+md(date)+'</text>';
+   }
    if(day.items.length){
      const label=periodText(date,date)+' · '+formatCash(total,code);
-     svg+='<rect class="bandHit" data-act="spendGroup" data-id="'+date+'" tabindex="0" role="button" aria-label="'+esc(label)+'" x="'+(54+304*i/n)+'" y="14" width="'+304/n+'" height="208" fill="transparent"><title>'+esc(label)+'</title></rect>'
+     svg+='<rect class="bandHit" data-act="spendGroup" data-id="'+date+'" tabindex="0" role="button" aria-label="'+esc(label)+'" x="'+startX+'" y="14" width="'+(endX-startX)+'" height="208" fill="transparent"><title>'+esc(label)+'</title></rect>'
    }
    svg+='</g>';
    if(remaining!=null)remaining-=day.covered
  }
- return '<section class="panel spendPanel"><div class="bar chartHeading"><b>'+title+'</b>'+chartControls(page,pages,start,n)+'</div>'+svg+'</svg></section>'
+ let tip='';
+ if(small.size){
+   const lines=[];
+   for(const [date,values] of small){
+     const chips=values.map(({fill,text,ink})=>'<span style="background:'+fill+';color:'+ink+';padding:3px 7px;border-radius:5px;font-weight:700">'+esc(text)+'</span>').join('');
+     lines.push('<button type="button" class="link" data-act="spendGroup" data-id="'+date+'" style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:14px;padding:4px 0;min-height:38px"><span>'+md(date)+'</span>'+chips+'</button>')
+   }
+   const caption=calText('較小色塊的金額','Amounts for small segments','较小色块的金额','小さい区分の金額','작은 구간 금액');
+   const many=[...small.values()].reduce((n,v)=>n+v.length,0)>4;
+   tip=many?'<details><summary>'+caption+'</summary>'+lines.join('')+'</details>':'<div style="display:flex;gap:0 14px;flex-wrap:wrap;justify-content:center" aria-label="'+caption+'">'+lines.join('')+'</div>';
+ }
+ return {graphic:svg+'</svg>',tip}
 }
 
-function daysBox(){purchaseDetails('days',...range,term[2])}
+function daysBox(){purchaseDetails('days',...range,'')}
 function showSpending(date){
  if(!validDay(date)||date<range[0]||date>range[1])return;
  purchaseDetails('group',date,date,'');
@@ -3196,3 +3260,287 @@ async function importWebReceipt(file,form,state){
    if(editing===state){state.busy=false;form.querySelector('.save').disabled=false;preview();modal.scrollTop=0}
  }
 }
+
+
+
+// Play on a completed button activation only. Do not synthesize a second click for pointer events.
+let clickEnabled=true
+const soundKey='price-slider-click:'+new URL('./',location.href).pathname
+try{clickEnabled=localStorage.getItem(soundKey)!=='off'}catch{}
+function soundLabel(){
+ return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5Z"/><path d="'+(clickEnabled?'M15 8q4 4 0 8M18 5q7 7 0 14':'M16 9l6 6m0-6-6 6')+'"/></svg>'+
+   (clickEnabled?ui('按鈕音效 · 開','Button sound · On'):ui('按鈕音效 · 關','Button sound · Off'))
+}
+function soundEntry(){
+ return '<button type="button" data-act="clickSound" aria-pressed="'+clickEnabled+'">'+soundLabel()+'</button>'
+}
+function toggleClickSound(){
+ clickEnabled=!clickEnabled
+ try{localStorage.setItem(soundKey,clickEnabled?'on':'off')}catch{}
+ const b=modal.querySelector('[data-act=clickSound]')
+ if(b){b.innerHTML=soundLabel();b.setAttribute('aria-pressed',String(clickEnabled))}
+ if(clickEnabled)playButtonSound()
+}
+window.addEventListener('click',e=>{
+ const b=e.target.closest?.('button,[role="button"]')
+ if(!e.isTrusted||!clickEnabled||!b||b.matches(':disabled,[aria-disabled="true"],[data-act="clickSound"]')||b.closest('[inert]'))return
+ playButtonSound()
+},true)
+// Truchas Slider Web App, assets/slide-click-phone-v122.js.
+// Share its renderer and playback. Price Slider controls button targeting and mute.
+const playButtonSound=(()=>{
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return ()=>{};
+  const tapSlop = {mouse:5,touch:12,pen:8};
+  const duration = .095, volume = .55 * .5 ** 1.25;
+  const active = new Map(), voices = new Set();
+  let context, output, sample;
+  function render(rate) {
+    const out = new Float32Array(Math.ceil(duration * rate));
+    const smooth = x => .5 - .5 * Math.cos(Math.PI * Math.max(0, Math.min(1, x)));
+    let peak = 0;
+    for (let i = 0; i < out.length; i++) {
+      const t = i / rate, base = 208 + 185.3974416326507, df = 156, k = .025;
+      const integral = (base + df) * t - df * k * (1 - Math.exp(-t / k));
+      const env = smooth(t / .005) * smooth((out.length - 1 - i) / (rate * .026));
+      out[i] = env * Math.exp(-t / .025) * Math.sin(2 * Math.PI * integral);
+      peak = Math.max(peak, Math.abs(out[i]));
+    }
+    const scale = .72 / Math.max(peak, Number.EPSILON);
+    for (let i = 0; i < out.length; i++) out[i] *= scale;
+    return out;
+  }
+  async function play() {
+    try {
+      if (!context) {
+        context = new Audio();
+        output = context.createGain();
+        output.gain.value = volume;
+        output.connect(context.destination);
+      }
+      if (context.state !== "running") await context.resume();
+      if (context.state !== "running") return;
+      if (!sample) {
+        const pcm = render(context.sampleRate);
+        sample = context.createBuffer(1,pcm.length,context.sampleRate);
+        sample.getChannelData(0).set(pcm);
+      }
+      if (voices.size >= 4) {
+        const oldest = voices.values().next().value;
+        voices.delete(oldest);
+        oldest.stop();
+      }
+      const voice = context.createBufferSource();
+      voice.buffer = sample;
+      voice.connect(output);
+      voices.add(voice);
+      voice.onended = () => { voices.delete(voice); voice.disconnect(); };
+      voice.start();
+    } catch {}
+  }
+  return play;
+})();
+
+const pwaRelease='0.8.11'
+function checkEntry(){
+ return '<div class="updatePanel"><button type="button" data-act="checkVersion"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M20 15a8.5 8.5 0 0 1-14 3l-3-4"/></svg><span>'+ui('檢查更新','Check for updates')+'</span></button><small role="status"></small></div>'
+}
+function releaseNewer(target){
+ const a=target.split('.').map(Number),b=pwaRelease.split('.').map(Number)
+ for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i]
+ return false
+}
+function awaitWorker(reg,version,apply,signal){
+ return new Promise((resolve,reject)=>{
+   let running=false,done=false
+   function finish(err){
+     if(done)return
+     done=true;clearInterval(timer);signal.removeEventListener('abort',abort)
+     if(err)reject(err);else resolve()
+   }
+   const abort=()=>finish(Error('timeout'))
+   const inspect=()=>{
+     if(done||running)return
+     const worker=reg.waiting||reg.active
+     if(!worker||!['installed','activated'].includes(worker.state))return
+     running=true
+     const channel=new MessageChannel()
+     const reset=setTimeout(()=>{channel.port1.close();running=false},650)
+     channel.port1.onmessage=e=>{
+       clearTimeout(reset);channel.port1.close();running=false
+       if(done||e.data!==version)return
+       if(!apply||worker===navigator.serviceWorker.controller&&worker.state==='activated')return finish()
+       if(worker===reg.waiting)worker.postMessage({action:'activate',version})
+       else if(worker===reg.active&&!navigator.serviceWorker.controller)finish()
+     }
+     try{worker.postMessage({action:'version'},[channel.port2])}catch{clearTimeout(reset);channel.port1.close();running=false}
+   }
+   const timer=setInterval(inspect,250)
+   signal.addEventListener('abort',abort,{once:true})
+   if(signal.aborted)abort();else inspect()
+ })
+}
+async function checkVersion(b){
+ if(b.disabled)return
+ const status=b.nextElementSibling,caption=b.querySelector('span')
+ const apply=b.dataset.release
+ const say=(cn,en)=>{status.textContent=ui(cn,en)}
+ if(!('serviceWorker' in navigator)){
+   say('此瀏覽器不支援內建更新，請連網後重新開啟。','Updates unavailable here. Reopen while online.');return
+ }
+ b.disabled=true
+ say(apply?'正在套用更新…':'正在檢查版本…',apply?'Updating…':'Checking…')
+ const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),20000)
+ const closed=()=>{if(!modal.open)ctl.abort()}
+ modal.addEventListener('close',closed)
+ try{
+   if(!navigator.onLine)throw Error('offline')
+   const res=await fetch('./sw.js?version='+Date.now(),{cache:'no-store',signal:ctl.signal,redirect:'error'})
+   if(!res.ok)throw Error('unavailable')
+   const target=(await res.text()).match(/^const RELEASE='(\d+\.\d+\.\d+)';/m)?.[1]
+   if(!target)throw Error('unavailable')
+   if(target===pwaRelease){say('已是最新版本 '+target,'Up to date · '+target);return}
+   if(!releaseNewer(target))throw Error('stale')
+   const reg=await navigator.serviceWorker.getRegistration()
+   if(ctl.signal.aborted||!reg)throw Error('worker')
+   if(!reg.waiting&&!reg.installing)await Promise.race([reg.update(),new Promise((_,reject)=>ctl.signal.addEventListener('abort',()=>reject(Error('timeout')),{once:true}))])
+   if(ctl.signal.aborted)throw Error("timeout")
+   if(!modal.open||!b.isConnected)return
+   const confirmed=apply===target
+   await awaitWorker(reg,target,confirmed,ctl.signal)
+   if(!modal.open||!b.isConnected||ctl.signal.aborted)return
+   if(confirmed){
+     // A readonly transaction queues behind any pending ledger writes.
+     await load('user')
+     if(b.isConnected&&modal.open&&!ctl.signal.aborted)location.reload()
+   }else{
+     b.dataset.release=target
+     caption.textContent=ui('更新並重新開啟','Update and reopen')
+     say('新版 '+target+' 已就緒，帳本和照片會保留在本機。','Version '+target+' ready. Your ledger and photos stay on this device.')
+   }
+ }catch{
+   say(!navigator.onLine?'目前離線，連網後再試。':'暫時無法確認新版，請稍後再試。',!navigator.onLine?'Offline. Reconnect to check.':'Unable to check for updates. Try again later.')
+ }finally{
+   clearTimeout(timeout);modal.removeEventListener('close',closed)
+   if(!b.dataset.release||b.dataset.release===apply){
+     delete b.dataset.release;caption.textContent=ui('檢查更新','Check for updates')
+   }
+   b.disabled=false
+ }
+}
+
+// Keep the date filter and budget independent of the inspection window.
+function bindSpendingGestures(){
+ const points=new Map(),models=new WeakMap();
+ let active=null,pending=null,ignore=null;
+ const size=a=>a[1]-a[0];
+ function cancelTap(){
+   if(pending)clearTimeout(pending.timer);
+   pending=null
+ }
+ function draw(m){
+   m.frame=0;
+   if(!m.el.isConnected)return;
+   const {graphic,tip}=spendingGraphic(m);
+   m.el.innerHTML=graphic;
+   m.el.nextElementSibling.innerHTML=tip
+ }
+ function schedule(m){
+   if(!m.frame)m.frame=requestAnimationFrame(()=>draw(m))
+ }
+ function model(el){
+   let m=models.get(el);
+   if(!m){
+     m=spendingModel(accountingReport());
+     m.el=el;models.set(el,m)
+   }
+   return m
+ }
+ function phase(){
+   const {m,box}=active,[a,b]=points.values();
+   const clamp=x=>Math.min(1,Math.max(0,x));
+   const x=clamp((((a.x+(b||a).x)/2-box.left)*364/box.width-54)/304);
+   const y=clamp((194-((a.y+(b||a).y)/2-box.top)*230/box.height)/176);
+   Object.assign(active,{a,x:m.x,y:m.y,focus:[m.x[0]+x*size(m.x),m.y[0]+y*size(m.y)],gap:b?[Math.abs(a.x-b.x),Math.abs(a.y-b.y)]:null})
+ }
+ function grab(){
+   active.moved=true;
+   cancelTap();comparison.closeTips();
+   for(const id of points.keys())if(active.m.el.hasPointerCapture(id)===false){
+     try{active.m.el.setPointerCapture(id)}catch{}
+   }
+ }
+ function cancel(){
+   cancelTap();
+   if(active){
+     const {m,saved}=active;
+     [m.x,m.y]=saved;
+     if(active.moved)schedule(m)
+   }
+   active=null;points.clear()
+ }
+ document.addEventListener('pointerdown',e=>{
+   const el=e.target.closest('#spendViewport');
+   ignore=null;
+   if(!el||modal.open||practice||e.button!==0){cancel();return}
+   if(active&&active.m.el!==el)cancel();
+   if(points.size>=2){cancel();return}
+   const m=model(el);
+   if(!active)active={m,box:el.getBoundingClientRect(),saved:[m.x,m.y],moved:false};
+   points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   phase();
+   if(points.size===2)grab()
+ });
+ document.addEventListener('pointermove',e=>{
+   const z=active;
+   if(!z||!points.has(e.pointerId))return;
+   const {m,box,x,y,focus,gap}=z;
+   if(!m.el.isConnected||modal.open)return cancel();
+   points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   const [a,b]=points.values();
+   let dx=0,dy=0,sx=1,sy=1;
+   if(b){
+     [sx,sy]=comparison.axesScale(gap,[Math.abs(a.x-b.x),Math.abs(a.y-b.y)])
+   }else{
+     if(!z.moved&&Math.hypot(a.x-z.a.x,a.y-z.a.y)<4)return;
+     dx=(a.x-z.a.x)*364/(304*box.width);
+     dy=(z.a.y-a.y)*230/(176*box.height)
+   }
+   if(!z.moved)grab();
+   const pad=.4*size(x);
+   m.x=dx?comparison.rangeAt(x,[-pad,m.n+pad],focus[0],1,dx,.65)
+         :comparison.rangeAt(x,m.fullX,focus[0],sx,0,.65);
+   m.y=comparison.rangeAt(y,m.fullY,focus[1],sy,dy,5);
+   schedule(m)
+ });
+ document.addEventListener('pointerup',e=>{
+   if(!active||!points.delete(e.pointerId))return;
+   if(points.size){phase();return}
+   if(active.moved)ignore=active.m.el;
+   active=null
+ });
+ document.addEventListener('pointercancel',e=>{if(points.has(e.pointerId))cancel()});
+ window.addEventListener('blur',cancel);
+ document.addEventListener('visibilitychange',cancel);
+ // Wait for a possible second tap before opening the purchases sheet.
+ document.addEventListener('click',e=>{
+   const el=e.target.closest('#spendViewport');
+   if(!el||practice||!e.detail)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(ignore===el){ignore=null;return}
+   const now=performance.now(),x=e.clientX,y=e.clientY;
+   const twice=pending?.el===el&&now-pending.time<350&&Math.hypot(x-pending.x,y-pending.y)<38;
+   cancelTap();comparison.closeTips();
+   if(twice){
+     const m=model(el);
+     m.x=m.fullX;m.y=m.fullY;schedule(m);return
+   }
+   const id=e.target.closest('.bandHit')?.dataset.id;
+   pending={el,x,y,time:now,timer:setTimeout(()=>{
+     pending=null;
+     if(id&&el.isConnected&&!modal.open&&tab===2)showSpending(id)
+   },350)}
+ },true)
+}
+bindSpendingGestures();
+

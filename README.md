@@ -1,8 +1,10 @@
 # Price Slider
 
+記帳的日期和錢袋按鈕與首頁一致。點一下長條查看明細，雙指水平、垂直或斜向縮放，單指拖曳平移，連點兩下還原。淺綠色為一般支出，零以下淺紅色為超支。
+
 用照片記下商品價格，對照不同商店的售價，也能掌握每天的支出與預算。
 
-**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　網頁版 0.8.6
+**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　網頁版 0.8.11
 
 <p align="center">
   <a href="https://slider60213.github.io/PriceSlider/"><img src="cover.webp" width="310" alt="Price Slider 首頁，顯示當日支出、尚未設定的預算和一筆以美元購買的漢堡紀錄"></a>
@@ -32,3 +34,5 @@
 ## 開發與部署
 
 GitHub Pages 的來源為 `main` 分支的 `/docs`。更新時保留相同的網址與路徑。網站檔案位於 [docs](docs/)，圖示與 QR、文字辨識相關授權請見 [Lucide](docs/lucide-license.txt)、[QR Code](docs/qr-license.txt) 和 [發票辨識元件](docs/receipt-credits.txt)。
+
+有網路時點「⋯ → 檢查更新」，若有新版可選「更新並重新開啟」。使用舊版時先關閉再開啟原本的主畫面圖示，無須清除網站資料。按鈕音效可在同一選單關閉。

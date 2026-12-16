@@ -69,3 +69,11 @@
  #installGuide .igAccept{min-height:44px}
 }
 @supports(-webkit-touch-callout:none){input:not([hidden]):not([type=date]):not([type=time]),textarea,select{font-size:16px!important}}
+
+.menu .updatePanel button{width:100%}
+.updatePanel small:not(:empty){display:block;color:var(--ink);padding:8px 6px;line-height:1.55}
+.menu .updatePanel button[data-release]{background:#105647;color:white}
+
+.purchaseToggle>b{grid-column:2;grid-row:1/3;align-self:start}
+.purchaseToggle>b>small{display:block;margin-top:4px;font-size:.8125rem;font-weight:550;line-height:1.35}
+.purchaseToggle .purchasePlace,.purchaseToggle b+.purchaseMeta{grid-column:1;grid-row:2}
