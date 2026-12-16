@@ -2,7 +2,7 @@
 
 用照片記下商品價格，對照不同商店的售價，也能掌握每天的支出與預算。
 
-**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　本機待發布版本 0.8.12
+**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　網頁版 0.8.13
 
 <p align="center">
   <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 首頁、收支狀況與商品比價介面；個人消費資料已遮蔽"></a>

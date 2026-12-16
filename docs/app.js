@@ -24,7 +24,7 @@ function closeBox(){endPhotoJob();modal.close();modal.innerHTML='';editing=null}
 function box(title,body,klass=''){modal.className=klass;modal.innerHTML='<div class="bar dlgtitle"><h2 id="dlgTitle">'+title+'</h2>'+ib('close','X',ui('關閉','Close'))+'</div>'+body;modal.setAttribute('aria-labelledby','dlgTitle');if(!modal.open)modal.showModal();modal.scrollTop=0}
 function confirmBox(t,msg,action,label,id='',cl='danger'){box(t,'<p>'+msg+'</p><div class="actions">'+button('close',ui('取消','Cancel'),'muted')+button(action,label,cl,id)+'</div>')}
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 0.8.12 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 0.8.13 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
  lessonMenuButton()+installEntry()+checkEntry()+soundEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'))}
 function pageTitle(){
@@ -3341,7 +3341,7 @@ const playButtonSound=(()=>{
   return play;
 })();
 
-const pwaRelease='0.8.12'
+const pwaRelease='0.8.13'
 function checkEntry(){
  return '<div class="updatePanel"><button type="button" data-act="checkVersion"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M20 15a8.5 8.5 0 0 1-14 3l-3-4"/></svg><span>'+ui('檢查更新','Check for updates')+'</span></button><small role="status"></small></div>'
 }
