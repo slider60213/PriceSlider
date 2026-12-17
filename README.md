@@ -2,7 +2,7 @@
 
 用照片記下商品價格，對照不同商店的售價，也能掌握每天的支出與預算。
 
-**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　網頁版 0.8.13
+**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　本機待發布版本 0.8.15
 
 <p align="center">
   <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 首頁、收支狀況與商品比價介面；個人消費資料已遮蔽"></a>
@@ -11,6 +11,8 @@
 封面以提供的手機截圖合成，遮蔽消費明細、日期、金額及識別資訊，僅供介面展示。原圖未納入儲存庫。[GitHub social preview（1280 × 640）](assets/price-slider-social-preview.png) 可另行設定；本次未變更任何線上設定。
 
 此版本承接 0.8.11 的功能：記帳的日期和錢袋按鈕與首頁一致。點一下長條查看明細，雙指水平、垂直或斜向縮放，單指拖曳平移，連點兩下還原。淺綠色為一般支出，零以下淺紅色為超支。
+
+0.8.15 延續 0.8.14 的照片取消修正，並在首頁「⋯」彈窗右下角加入五種語言的「意見回饋」按鈕，外開 Google 表單，保留原頁面及草稿。表單免 Google 登入，可選填圖片或影片連結；App 不會自動附上帳本或照片。詳見 [版本與驗證說明](RELEASE-NOTES.md)。
 
 ## 在 iPhone 上開始使用
 
@@ -39,6 +41,6 @@ GitHub Pages 的來源為 `main` 分支的 `/docs`。更新時保留相同的網
 
 解壓縮後可在儲存庫根目錄執行 `python -m http.server 8080`，用瀏覽器開啟 `http://localhost:8080/docs/` 預覽。請透過 HTTP 開啟，離線功能需要 localhost 或 HTTPS。預覽使用獨立網址，不會顯示原網站的帳本；正式更新請保留原本的 `PriceSlider/` 路徑，勿清除網站資料。
 
-此 ZIP 包含完整網頁原始碼、離線與 OCR 資產、README 和封面，未包含 `.git` 歷史、個人帳本或建置環境。Android 原生 App 不在原有 repo 結構內；已完成的 **Android 0.5.45 小工具語言修正** 為獨立交付，本包沒有 APK、簽章或金鑰。詳見 [版本說明](RELEASE-NOTES.md)。
+此 ZIP 包含完整網頁原始碼、離線與 OCR 資產、README 和封面，未包含 `.git` 歷史、個人帳本或建置環境。Android 原生 App 不在原有 repo 結構內；**Android 0.5.46 照片取消與回饋入口更新** 為獨立交付，並保留 0.5.45 的小工具語言修正，本包沒有 APK、簽章或金鑰。詳見 [版本說明](RELEASE-NOTES.md)。
 
 有網路時點「⋯ → 檢查更新」，若有新版可選「更新並重新開啟」。使用舊版時先關閉再開啟原本的主畫面圖示，無須清除網站資料。按鈕音效可在同一選單關閉。

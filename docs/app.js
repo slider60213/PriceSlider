@@ -24,9 +24,9 @@ function closeBox(){endPhotoJob();modal.close();modal.innerHTML='';editing=null}
 function box(title,body,klass=''){modal.className=klass;modal.innerHTML='<div class="bar dlgtitle"><h2 id="dlgTitle">'+title+'</h2>'+ib('close','X',ui('關閉','Close'))+'</div>'+body;modal.setAttribute('aria-labelledby','dlgTitle');if(!modal.open)modal.showModal();modal.scrollTop=0}
 function confirmBox(t,msg,action,label,id='',cl='danger'){box(t,'<p>'+msg+'</p><div class="actions">'+button('close',ui('取消','Cancel'),'muted')+button(action,label,cl,id)+'</div>')}
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 0.8.13 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 0.8.15 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
  lessonMenuButton()+installEntry()+checkEntry()+soundEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
- button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'))}
+ button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint')+feedbackFooter())}
 function pageTitle(){
  const title=detail?(detail.length===1?ui('單品歷史','Price history'):ui('多商品比價','Compare prices')):[ui('商品紀錄','Items'),ui('商品比價','Compare prices'),ui('收支狀況','Budget overview')][tab];
  return '<div class="bar title"><h1>'+title+'</h1>'+(detail?button('back',ic('ArrowLeft',18)+ui('返回','Back'),'muted'):tab===0?sortTools('home')+button('new',ic('Plus',26),'gold addRecord','',ui('新增紀錄','New entry')):tab===1?orderButton():'')+'</div>';
@@ -852,7 +852,11 @@ document.addEventListener('change',e=>{if(e.target.id==='pickAll'){
  if(keyboard)$('#pickAll')?.focus({preventScroll:true});
  return
 }if(e.target.dataset.pick){let r=data.records.find(r=>r.id===e.target.dataset.pick),k=key(r);selected.has(k)?selected.delete(k):selected.add(k);update()}});
-modal.addEventListener('cancel',()=>{endPhotoJob();editing=null});
+// File pickers also emit a bubbling cancel event; keep the open entry draft.
+modal.addEventListener('cancel',event=>{
+ if(event.target!==modal)return;
+ endPhotoJob();editing=null
+});
 document.addEventListener('click',async e=>{
  if(Date.now()<blockUntil&&e.target.closest('[data-row]'))return;
  let b=e.target.closest('[data-act]');if(!b)return;let {act:a,id}=b.dataset;
@@ -860,6 +864,7 @@ document.addEventListener('click',async e=>{
  case 'tab':switchTab(+id);break;
  case 'preferences':preferencesBox();break;
  case 'menu':toolsMenu();break;
+ case 'feedback':openFeedback();break;
  case 'clickSound':toggleClickSound();break;
  case 'checkVersion':await checkVersion(b);break;
  case 'installGuide':closeBox();openInstallGuide(false);break;case 'scanReceipt':scanDialog();break;case 'learn':lessonMenu();break;case 'manual':lessonManual();break;case 'exercise':startPractice(+id);break;
@@ -3341,7 +3346,7 @@ const playButtonSound=(()=>{
   return play;
 })();
 
-const pwaRelease='0.8.13'
+const pwaRelease='0.8.15'
 function checkEntry(){
  return '<div class="updatePanel"><button type="button" data-act="checkVersion"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M20 15a8.5 8.5 0 0 1-14 3l-3-4"/></svg><span>'+ui('檢查更新','Check for updates')+'</span></button><small role="status"></small></div>'
 }

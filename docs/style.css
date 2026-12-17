@@ -1000,3 +1000,9 @@ input,select,textarea{font-size:max(16px,1em)}
 .spendPanel .spentEdge{stroke:#45695d;stroke-width:1.1}
 .spendPanel .debtEdge{stroke:#ac5147}
 @media(max-width:350px){.accountTotals strong{font-size:1rem}.accountTotals>div+div{padding-left:9px}}
+
+.feedbackFooter{display:flex;justify-content:flex-end;margin-top:16px}
+.feedbackFooter .feedbackButton{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:13px;background:var(--mint);color:var(--pine);font:inherit;font-weight:650;text-decoration:none;line-height:1.3;cursor:pointer}
+.feedbackFooter .feedbackButton:active{filter:brightness(.96)}
+.feedbackFooter .feedbackButton:focus-visible{outline:2px solid var(--pine);outline-offset:3px}
+.feedbackFooter .feedbackButton:disabled{opacity:.5;cursor:default}
