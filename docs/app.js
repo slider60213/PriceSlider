@@ -24,7 +24,7 @@ function closeBox(){endPhotoJob();modal.close();modal.innerHTML='';editing=null}
 function box(title,body,klass=''){modal.className=klass;modal.innerHTML='<div class="bar dlgtitle"><h2 id="dlgTitle">'+title+'</h2>'+ib('close','X',ui('關閉','Close'))+'</div>'+body;modal.setAttribute('aria-labelledby','dlgTitle');if(!modal.open)modal.showModal();modal.scrollTop=0}
 function confirmBox(t,msg,action,label,id='',cl='danger'){box(t,'<p>'+msg+'</p><div class="actions">'+button('close',ui('取消','Cancel'),'muted')+button(action,label,cl,id)+'</div>')}
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 0.8.15 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.0 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
  lessonMenuButton()+installEntry()+checkEntry()+soundEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint')+feedbackFooter())}
 function pageTitle(){
@@ -2780,7 +2780,7 @@ function lessonManual(){
    $('#guideList').innerHTML=all.map((l,j)=>{
      const rows=l.steps.map((s,i)=>(l.title+' '+s.title+' '+s.text).toLocaleLowerCase().includes(q)?'<li value="'+(i+1)+'"><strong>'+s.title+'</strong><div>'+richStep(s.text)+'</div></li>':'').join('')
      return rows?'<section>'+button('exercise',ic(l.icon)+l.title+ic('ChevronRight'),'guideChoice',String(j))+'<ol>'+rows+'</ol></section>':''
-   }).join('')||'<p>'+teach('找不到步驟|No steps found|找不到步骤|見つかりません|검색 결과 없음')+'</p>'
+   }).join('')+updateManual(q)||'<p>'+teach('找不到步驟|No steps found|找不到步骤|見つかりません|검색 결과 없음')+'</p>'
  }
  field.oninput()
 }
@@ -3346,93 +3346,7 @@ const playButtonSound=(()=>{
   return play;
 })();
 
-const pwaRelease='0.8.15'
-function checkEntry(){
- return '<div class="updatePanel"><button type="button" data-act="checkVersion"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M20 15a8.5 8.5 0 0 1-14 3l-3-4"/></svg><span>'+ui('檢查更新','Check for updates')+'</span></button><small role="status"></small></div>'
-}
-function releaseNewer(target){
- const a=target.split('.').map(Number),b=pwaRelease.split('.').map(Number)
- for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i]
- return false
-}
-function awaitWorker(reg,version,apply,signal){
- return new Promise((resolve,reject)=>{
-   let running=false,done=false
-   function finish(err){
-     if(done)return
-     done=true;clearInterval(timer);signal.removeEventListener('abort',abort)
-     if(err)reject(err);else resolve()
-   }
-   const abort=()=>finish(Error('timeout'))
-   const inspect=()=>{
-     if(done||running)return
-     const worker=reg.waiting||reg.active
-     if(!worker||!['installed','activated'].includes(worker.state))return
-     running=true
-     const channel=new MessageChannel()
-     const reset=setTimeout(()=>{channel.port1.close();running=false},650)
-     channel.port1.onmessage=e=>{
-       clearTimeout(reset);channel.port1.close();running=false
-       if(done||e.data!==version)return
-       if(!apply||worker===navigator.serviceWorker.controller&&worker.state==='activated')return finish()
-       if(worker===reg.waiting)worker.postMessage({action:'activate',version})
-       else if(worker===reg.active&&!navigator.serviceWorker.controller)finish()
-     }
-     try{worker.postMessage({action:'version'},[channel.port2])}catch{clearTimeout(reset);channel.port1.close();running=false}
-   }
-   const timer=setInterval(inspect,250)
-   signal.addEventListener('abort',abort,{once:true})
-   if(signal.aborted)abort();else inspect()
- })
-}
-async function checkVersion(b){
- if(b.disabled)return
- const status=b.nextElementSibling,caption=b.querySelector('span')
- const apply=b.dataset.release
- const say=(cn,en)=>{status.textContent=ui(cn,en)}
- if(!('serviceWorker' in navigator)){
-   say('此瀏覽器不支援內建更新，請連網後重新開啟。','Updates unavailable here. Reopen while online.');return
- }
- b.disabled=true
- say(apply?'正在套用更新…':'正在檢查版本…',apply?'Updating…':'Checking…')
- const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),20000)
- const closed=()=>{if(!modal.open)ctl.abort()}
- modal.addEventListener('close',closed)
- try{
-   if(!navigator.onLine)throw Error('offline')
-   const res=await fetch('./sw.js?version='+Date.now(),{cache:'no-store',signal:ctl.signal,redirect:'error'})
-   if(!res.ok)throw Error('unavailable')
-   const target=(await res.text()).match(/^const RELEASE='(\d+\.\d+\.\d+)';/m)?.[1]
-   if(!target)throw Error('unavailable')
-   if(target===pwaRelease){say('已是最新版本 '+target,'Up to date · '+target);return}
-   if(!releaseNewer(target))throw Error('stale')
-   const reg=await navigator.serviceWorker.getRegistration()
-   if(ctl.signal.aborted||!reg)throw Error('worker')
-   if(!reg.waiting&&!reg.installing)await Promise.race([reg.update(),new Promise((_,reject)=>ctl.signal.addEventListener('abort',()=>reject(Error('timeout')),{once:true}))])
-   if(ctl.signal.aborted)throw Error("timeout")
-   if(!modal.open||!b.isConnected)return
-   const confirmed=apply===target
-   await awaitWorker(reg,target,confirmed,ctl.signal)
-   if(!modal.open||!b.isConnected||ctl.signal.aborted)return
-   if(confirmed){
-     // A readonly transaction queues behind any pending ledger writes.
-     await load('user')
-     if(b.isConnected&&modal.open&&!ctl.signal.aborted)location.reload()
-   }else{
-     b.dataset.release=target
-     caption.textContent=ui('更新並重新開啟','Update and reopen')
-     say('新版 '+target+' 已就緒，帳本和照片會保留在本機。','Version '+target+' ready. Your ledger and photos stay on this device.')
-   }
- }catch{
-   say(!navigator.onLine?'目前離線，連網後再試。':'暫時無法確認新版，請稍後再試。',!navigator.onLine?'Offline. Reconnect to check.':'Unable to check for updates. Try again later.')
- }finally{
-   clearTimeout(timeout);modal.removeEventListener('close',closed)
-   if(!b.dataset.release||b.dataset.release===apply){
-     delete b.dataset.release;caption.textContent=ui('檢查更新','Check for updates')
-   }
-   b.disabled=false
- }
-}
+const pwaRelease='1.0.0'
 
 // Keep the date filter and budget independent of the inspection window.
 function bindSpendingGestures(){

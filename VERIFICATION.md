@@ -1,67 +1,36 @@
-# Price Slider 0.8.15 驗證紀錄
+# Price Slider 1.0.0 驗證紀錄
 
-2026-12-17 在 DESKTOP-KCIIFGN，以本機 `web0814` 複製為 `web0815-feedback`；Android 由已批准的 `android-0.5.45-logo02` 複製為 `android-0.5.46-feedback`。沒有回退公開舊版、發布、push 或改動既有發行檔。
+主機 DESKTOP-KCIIFGN。以已交付的 Android 0.5.46 / PWA 0.8.15 另存新版本，沿用原簽章、App ID、Logo02、資料格式、回饋連結與網站路徑。舊交付不覆寫，沒有 push、發布或上架。
 
-## 已通過
+## 實際入口與結果
 
-- **照片取消 28 項：** WebKit／Edge，各測分頁及模擬主畫面模式。舊版對照能重現問題；修正後反覆相簿／相機取消仍保留草稿與照片，重新選照、單品及多品項儲存、既有紀錄編輯及重載成功。真正取消／關閉 dialog 仍正常清理。
-- **更新及離線 11 項：** 實際操作 0.8.14 選單「從備份還原 → 檢查更新 → 更新並重新開啟」至 0.8.15。完整虛構帳本、兩張照片、預算與靜音設定相同。匯出、比價搜尋、離線重載含 feedback.js 與五個 OCR 資產、flow44 圖表／預算回歸、目前版本、封面與桌面版載入通過。
-- **雙平台 UI 14 項：** 五種語言的實際選單入口、回饋按鈕右下位置、44px 高與圓角、原網址與未存預算草稿保留。PWA 新分頁無 opener、POST 內容或 Referer；Android 前端呼叫原生零參數介面。已配置正式 URL，測試攔截目的地請求，不送出任何表單內容。Android 反覆取消、重新選照、多品項儲存及重載亦通過。
-- **正式表單公開存取：** 全新未登入、沒有匯入 cookie／帳號的 Edge 工作階段，HTTP 200 到達正式作答網址。可見並可操作「問題或建議」文字欄與「圖片或影片連結（選填）」欄，沒有 Email 或 file upload 欄。沒有填寫、提交或改分享設定。
-- **Android 32 項：** 使用正式 URL 的 Java／資源成功建置，AndroidChecks、WidgetLanguageChecks、FeedbackChecks 全數通過。涵蓋原生照片結果、小工具語言同步、新腳本經 WebView 本機允許清單載入、固定 HTTPS ACTION_VIEW／CATEGORY_BROWSABLE intent、沒有 extras／ClipData、設定及原 WebView 頁面保留。外部網址仍不能在 WebView 內任意導覽。
-- **簽章與資產：** 新 ARM64 APK 經 apksigner、zipalign 與 ZIP CRC 檢查；憑證和已交付的 0.5.45 Logo02 ARM64 APK 完全相同。App ID `tw.slider.priceslider`、權限相同；新版 0.5.46 / versionCode 55。Logo02、資料模型、小工具程式、PWA manifest 與封面保持來源內容。
-- 手機尺寸的兩版選單已人眼檢查。使用隔離、虛構測試帳本，沒有讀取或修改使用者的實際帳本。
+| 範圍 | 已執行 |
+| --- | --- |
+| PWA 0.8.15 → 1.0.0 | 11 項通過：從原「⋯ → 從備份還原」載入含預算與兩張照片的虛構帳本，再按「檢查更新 → 更新並重新開啟」。帳本、照片、預算、靜音設定保留；匯出、搜尋、離線、OCR、圖表／預算回歸、封面及桌面載入正常。 |
+| 新更新流程 | 21 項通過：從 1.0.0 的實際選單及背景重新連線事件，使用本機模擬的 1.0.1 / 1.0.2 發布。自動發現不打斷編輯、編輯結束才提示一次、未存預算阻止重載、「立即更新」啟用 SW 並受控重載、另一分頁草稿保留、儲存後再更新成功、離線可重試、不完整 bundle 不提供更新且補齊後可重試。兩平台五語指南、可搜尋 Manual 文字同步、Android 各種結果及桌面版面通過。 |
+| Android 原生 | 45 項通過：AndroidChecks、WidgetLanguageChecks、FeedbackChecks、UpdatesChecks。包含既有照片結果與小工具語言、回饋固定 intent、新更新資產 WebView 載入、1.0.10 > 1.0.9、略過 PWA-only／草稿／預覽版／ZIP-only／錯誤架構／空或未完成 APK／非官方 URL／版本不符資產、限流狀態與零參數正式下載頁 intent。 |
+| 照片取消 | 28 項通過：WebKit / Chromium，各測分頁及模擬主畫面模式；舊版對照、反覆取消相簿／相機、重新選照、多照片、多品項、編輯既有紀錄、真正關閉表單及重載。 |
+| 回饋與原生照片前端 | 14 項通過：兩平台五語「⋯ → 意見回饋」、固定作答目的地、無附加資料、原網址／未存預算／帳本保留；Android 取消、重選、照片保留、多品項儲存及重載。沒有代填或送出表單。 |
 
-## 驗證限制
+手機 390 × 844 與桌面 1365 × 900 的更新選單已操作及人眼檢查。沿用原字體、配色、圖示與元件，指南在選單內容中排列，不遮住按鈕。兩平台繁中、英文、簡中、日文、韓文的更新說明與 Manual 搜尋使用同一份內容。
 
-沒有連接實體 Android 或 iPhone；未驗證真機覆蓋安裝、系統相簿／相機 UI、啟動器刷新或外開表單後的手機返回流程。Android 原生測試使用 Robolectric；前端 photo bridge 使用測試替身。PWA 真正開啟檔案選取後，以標準 bubbling cancel 事件模擬關閉；主畫面狀態也是模擬。
+## 版本、來源與簽章
 
-本工作只讀取公開表單，不測試送出回覆、圖片／影片連結的內容或回覆試算表寫入。這些由表單協調者另行驗證；App 及本 repo 只含正式作答連結，不含表單後台、試算表或附件資料夾連結。
+- Android versionName 1.0.0 / versionCode 56；`tw.slider.priceslider` 與權限不變。透過原 `release.ps1 → build.py` 使用既有簽章，不產生新金鑰。
+- PWA 的 app.js、updates.js、sw.js、cache、選單、README 與封面版本標示為 1.0.0。manifest id/start_url/scope、資料庫名稱／版本與儲存鍵不變。
+- Android model.js、history.js、QuickWidget.java、回饋常數及 Logo02；PWA model.js、manifest、三張圖示與兩張封面均與來源逐位元相同。封面圖沒有內嵌舊版號，README 封面標示 1.0.0。
+- ARM64 APK 經 apksigner、zipalign 與 CRC 檢查，憑證與原 0.5.45 Logo02 ARM64 APK 一致（0.5.46 亦沿用同簽章），APK 資產與最終工作目錄相同。
+- PWA repo ZIP 逐檔與工作目錄相同，README 相對連結存在，內附 CHECKSUMS.sha256。Android 專案、簽章、金鑰、真帳本、私人原圖、測試檔、快取與 build artifacts 未混入網頁 repo。
 
-未執行線上部署或公開網站更新測試。不同簽章的第三方 APK 不能憑本次比對保證覆蓋安裝；本次確認的是既有 0.5.45 Logo02 的原簽章。
+## 公開資料與發布規則
 
----
+唯讀取得 GitHub 正式 repo Releases API（HTTP 200），當時只有 `PriceSlider_Android` 舊 tag，資產為 0.5.45／0.5.46 手機 ZIP。這不符合新版偵測規則，應顯示未找到相容的直接 APK。沒有為測試建立或發布假 release。
 
-# 前版 0.8.14 驗證紀錄（歷史紀錄）
+未來的符合／不符合情境用隔離 fixtures 測試。見 [PUBLISHING.md](PUBLISHING.md)：穩定 `v1.0.0` tag，加上直接 `PriceSlider-1.0.0-arm64.apk`，不可只上傳 ZIP；PWA-only release 不觸發 Android 更新。把 PWA ZIP 放到 Release 不等於部署 `/docs`。
 
-## 已重現的原因
+## 尚未驗證
 
-舊版 0.8.13 的主表單監聽所有傳到它的 `cancel` 事件。取消相簿／相機選擇時，檔案欄位發出的事件也會往父元素傳遞，誤觸這個處理器並清掉 `editing`。因此表單仍開啟、已填內容仍顯示、按鈕也未被 disabled，卻不再開啟照片選擇器或儲存。
-
-在隔離的 WebKit 和 Chromium 中都重現：取消事件前 `editing` 存在；事件後 `editing` 為空而 dialog 仍開啟，照片無 filechooser、按儲存不新增紀錄。
-
-依 [WHATWG HTML 檔案選取規範](https://html.spec.whatwg.org/multipage/input.html#show-the-picker)，取消檔案選取會發出可冒泡的 `cancel` 事件。修正只增加事件來源判斷：`event.target !== modal` 時不執行主表單清理。
-
-## 回歸結果：28 項通過
-
-組合：WebKit / Chromium，各自測一般瀏覽器分頁與主畫面模式；每組 7 項。
-
-1. 舊版能穩定重現取消選照片後，表單仍在卻無法選照片及儲存。
-2. 新版填妥兩品項後，反覆取消相簿／相機三次仍保留草稿；既有帳本及預算不變。
-3. 取消後能再選兩張照片；再次取消不丟照片；可成功儲存兩品項。
-4. 編輯已有兩張照片的多品項紀錄，取消相機後仍能修改附註並儲存，照片及品項保留。
-5. 空白表單先開照片再取消，後續填單品並儲存成功。
-6. 關閉內層單價視窗不影響草稿；真正取消／關閉整張表單時正常清理；下一筆從空白開始。
-7. 重新載入後帳本及照片仍在；沒有瀏覽器 pageerror。
-
-## 版本更新入口：11 項通過
-
-從 0.8.13 實際選單「從備份還原」載入含預算及照片的測試帳本，再使用「檢查更新 → 更新並重新開啟」升至 0.8.14。確認前舊版及資料不變；升級後帳本、兩張照片與音效設定保持相同。
-
-另通過實際匯出 JSON 比對、比價搜尋、離線重新載入、五個 OCR 資產離線讀取、既有 flow44 圖表縮放／平移／重設／日期與預算／排序回歸、目前版本檢查、桌面空帳本啟動、封面載入及瀏覽器錯誤檢查。
-
-## 來源與封裝
-
-- 主機 DESKTOP-KCIIFGN；以本機最新 `web0812-logo02` 完整 repo 另存新版本。
-- 核對線上 0.8.13 的 app.js，與本機僅版本文字不同；樣式、model.js、index.html 和三張 App 圖示完全一致。沒有從公開舊版回退。
-- 功能變更只有主表單 cancel 事件來源判斷。app.js 顯示版本與 sw.js release 改為 0.8.14。
-- 帳本格式、資料庫名稱／版本、儲存鍵、URL/scope、版面與 Logo02 均未更動。
-- ZIP CRC 正常，逐檔內容與工作目錄一致；所有 README 相對連結存在；內附 `CHECKSUMS.sha256`。
-- 原始回報影片、私人截圖、個人帳本、快取、APK、建置環境與金鑰未納入。
-
-## 驗證限制
-
-- 使用隔離瀏覽器、虛構品項及測試照片，未讀取或更動使用者帳本。
-- 實際按鈕以觸控事件開啟 filechooser；取消動作則在真正的檔案欄位上送出規範定義的 bubbling cancel 事件。沒有自動操作實體 iPhone 的原生相簿／相機。
-- 主畫面模式以瀏覽器 standalone 狀態模擬；尚未完成 Safari 與主畫面 PWA 的實體 iPhone 回測，不宣稱真機測試通過。
-- 未發布、push、修改 Pages 設定或測試線上更新。本次沒有建立 Android APK；兩個修正入口指 Safari 分頁及主畫面 PWA。
+- 沒有連接實體 Android 或 iPhone，未完成真機覆蓋安裝、系統相簿／相機 UI、系統瀏覽器返回、啟動器刷新或 iPhone 主畫面 SW 更新。
+- Android 原生用 Robolectric，前端 bridge 用隔離 fixtures。真實 SW 更新測試在 Chromium 執行，iPhone standalone 為模擬；WebKit 執行照片取消回歸，不代表真實 iOS 安裝及 SW 流程。
+- 沒有實際發布新 Release／Pages，因此正式線上「找到 1.0.0 → 手機下載安裝」須發布後真機驗證。App 只核對公開 metadata，不下載檢查未來遠端 APK 的簽章或實際架構；發布者須核對上傳資產。
+- 未更動 Google Form、寄信或新增後端。送出確認、使用者 email 回執、開發者通知及公開進度由表單協調者另驗證；App 不宣稱知道外部表單是否已提交。

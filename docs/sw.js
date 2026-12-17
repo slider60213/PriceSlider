@@ -1,12 +1,12 @@
 'use strict';
 const prefix='ps-mobile:'+self.registration.scope+':';
-const RELEASE='0.8.15';
+const RELEASE='1.0.0';
 const CACHE=prefix+'release-'+RELEASE;
 self.addEventListener('message',event=>{
  if(event.data?.action==='version')event.ports[0]?.postMessage(RELEASE);
  if(event.data?.action==='activate'&&event.data.version===RELEASE)event.waitUntil(self.skipWaiting())
 });
-const files=['index.html','style.css','install.css','model.js','app.js','feedback.js','install.js','icons.js','mark.png','icon192.png','icon512.png','manifest.webmanifest','qr.js','jsQR.js'];
+const files=['index.html','style.css','updates.css','install.css','model.js','app.js','feedback.js','updates.js','install.js','icons.js','mark.png','icon192.png','icon512.png','manifest.webmanifest','qr.js','jsQR.js'];
 const path=name=>new URL(name,self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
@@ -17,6 +17,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    if(!res.ok||res.redirected||(name.endsWith('.js')&&!type.includes('javascript'))||(name!=='index.html'&&type.includes('text/html')))throw Error(name);
    if(name==='index.html'&&!(await res.clone().text()).includes('id="installGuide"'))throw Error('Invalid shell');
    if(name==='app.js'&&!(await res.clone().text()).includes("const pwaRelease='"+RELEASE+"'"))throw Error('Release incomplete');
+   if(name==='updates.js'&&!(await res.clone().text()).includes("const updateVersion='"+RELEASE+"'"))throw Error('Update module incomplete');
    await cache.put(url,res)
  }));
  // 0.8.6 has no update control. Subsequent versions wait for consent or all windows to close.

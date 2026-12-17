@@ -2,17 +2,18 @@
 
 用照片記下商品價格，對照不同商店的售價，也能掌握每天的支出與預算。
 
-**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　本機待發布版本 0.8.15
+**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　Android / PWA 1.0.0 · 待使用者自行發布
 
 <p align="center">
-  <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 首頁、收支狀況與商品比價介面；個人消費資料已遮蔽"></a>
+  <strong>Price Slider 1.0.0 · PWA / Android</strong><br>
+  <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 1.0.0 首頁、收支狀況與商品比價介面；個人消費資料已遮蔽"></a>
 </p>
 
 封面以提供的手機截圖合成，遮蔽消費明細、日期、金額及識別資訊，僅供介面展示。原圖未納入儲存庫。[GitHub social preview（1280 × 640）](assets/price-slider-social-preview.png) 可另行設定；本次未變更任何線上設定。
 
 此版本承接 0.8.11 的功能：記帳的日期和錢袋按鈕與首頁一致。點一下長條查看明細，雙指水平、垂直或斜向縮放，單指拖曳平移，連點兩下還原。淺綠色為一般支出，零以下淺紅色為超支。
 
-0.8.15 延續 0.8.14 的照片取消修正，並在首頁「⋯」彈窗右下角加入五種語言的「意見回饋」按鈕，外開 Google 表單，保留原頁面及草稿。表單免 Google 登入，可選填圖片或影片連結；App 不會自動附上帳本或照片。詳見 [版本與驗證說明](RELEASE-NOTES.md)。
+1.0.0 對齊 Android 與 PWA 版本，延續照片取消修正、Logo02 及五語「意見回饋」。新增不打斷編輯的更新偵測與引導：PWA 在「⋯」內點「立即更新」完成更新，Android 到正式 GitHub Release 下載同版本 ARM64 APK。更新說明也能在使用教學的 Manual 搜尋「檢查更新」。回饋表單可匿名開啟，通知與回執由表單端處理；App 不會把返回表單當成送出成功，也不會自動傳送帳本或照片。詳見 [版本說明](RELEASE-NOTES.md)、[驗證紀錄](VERIFICATION.md) 與 [發布規則](PUBLISHING.md)。
 
 ## 在 iPhone 上開始使用
 
@@ -41,6 +42,10 @@ GitHub Pages 的來源為 `main` 分支的 `/docs`。更新時保留相同的網
 
 解壓縮後可在儲存庫根目錄執行 `python -m http.server 8080`，用瀏覽器開啟 `http://localhost:8080/docs/` 預覽。請透過 HTTP 開啟，離線功能需要 localhost 或 HTTPS。預覽使用獨立網址，不會顯示原網站的帳本；正式更新請保留原本的 `PriceSlider/` 路徑，勿清除網站資料。
 
-此 ZIP 包含完整網頁原始碼、離線與 OCR 資產、README 和封面，未包含 `.git` 歷史、個人帳本或建置環境。Android 原生 App 不在原有 repo 結構內；**Android 0.5.46 照片取消與回饋入口更新** 為獨立交付，並保留 0.5.45 的小工具語言修正，本包沒有 APK、簽章或金鑰。詳見 [版本說明](RELEASE-NOTES.md)。
+此 ZIP 包含完整網頁原始碼、離線與 OCR 資產、README 和封面，未包含 `.git` 歷史、個人帳本或建置環境。Android 原生 App 不在原有 repo 結構內；**Android 1.0.0 照片、回饋與更新偵測版** 為獨立交付，並保留 0.5.45 的小工具語言修正，本包沒有 APK、簽章或金鑰。詳見 [版本說明](RELEASE-NOTES.md)。
 
-有網路時點「⋯ → 檢查更新」，若有新版可選「更新並重新開啟」。使用舊版時先關閉再開啟原本的主畫面圖示，無須清除網站資料。按鈕音效可在同一選單關閉。
+按鈕音效可在「⋯」選單關閉。
+
+## 更新方式
+
+PWA 會在啟動、回到前景或重新連線時檢查，正常檢查間隔至少五分鐘。新版提示會等編輯結束才出現，同一版本不反覆提示。也可進「⋯ → 檢查更新」。先儲存編輯，再點「立即更新」；若 iPhone 主畫面版仍顯示舊版，儲存後從 App 切換器關閉，再開啟原圖示確認版本。保留原 App、圖示與網站資料。
