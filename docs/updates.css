@@ -1,13 +1,5 @@
-.updateAvailable{padding:12px;border-radius:13px;background:var(--mint);color:var(--pine)}
-.menu .updatePanel button{width:100%}
 .updateSteps{padding-left:22px;margin:10px 0;line-height:1.6;font-size:.87rem}
 .updateSteps li+li{margin-top:7px}
-.updatePanel small{display:block;margin:7px 2px;line-height:1.5}
-.updateHelp{font-size:.86rem;margin-top:5px}
-.updateHelp summary{cursor:pointer;padding:6px 0}
-.updateAvailable>button{justify-content:center!important;width:100%;border-color:var(--pine)!important}
-#header [data-act=menu].hasUpdate{position:relative}
-#header [data-act=menu].hasUpdate:after{content:'';position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:var(--pine);border:2px solid var(--cream,#fffaec);pointer-events:none}
 
 #header .brand .coinMount{position:relative;display:block;flex:none;width:44px;height:44px}
 /* Keep the original 384px S. Clip the old coin only while the live one is present. */

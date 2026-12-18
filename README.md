@@ -2,14 +2,18 @@
 
 用照片記下商品價格，對照不同商店的售價，也能掌握每天的支出與預算。
 
-**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　Android / PWA 1.0.12 · 待使用者自行發布
+**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　Android / PWA 1.0.13
 
 <p align="center">
-  <strong>Price Slider 1.0.12 · PWA / Android</strong><br>
-  <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 1.0.12 首頁、收支狀況與商品比價介面。個人消費資料已遮蔽"></a>
+  <strong>Price Slider 1.0.13 · PWA / Android</strong><br>
+  <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 1.0.13 首頁、收支狀況與商品比價介面。個人消費資料已遮蔽"></a>
 </p>
 
 封面以提供的手機截圖合成，遮蔽消費明細、日期、金額及識別資訊，僅供介面展示。原圖未納入儲存庫。[GitHub social preview（1280 × 640）](assets/price-slider-social-preview.png) 可另行設定。本次未變更任何線上設定。
+
+## 1.0.13 自動檢查更新
+
+「⋯」選單已移除「檢查更新」。啟動、回到前景或恢復網路連線時會自動檢查新版。請先存好編輯中的內容，再點頂端出現下載箭頭的標誌。
 
 ## 1.0.12 商品表單
 
@@ -19,7 +23,7 @@
 
 ## 1.0.11 更新金幣
 
-偵測到相容的新版時，標誌上的小金幣會改成白色下載箭頭，放大並沿著 S 滾到左下角。點整個標誌即可更新，也能從「⋯ → 檢查更新」操作。沒有更新時，標誌仍可開啟開發者連結。
+偵測到相容的新版時，標誌上的小金幣會改成白色下載箭頭，放大並沿著 S 滾到左下角。點整個標誌即可更新。沒有更新時，標誌仍可開啟開發者連結。
 
 - 網頁版在同一分頁完成更新，並確認頁面和 service worker 都已切換到目標版本後，金幣會沿原路返回一次。無法核對、停用分頁暫存或錯過交接時，直接顯示原標誌。
 - Android 將官方 APK 交給系統下載。下載後請開啟檔案，依系統提示在原 App 上安裝。開啟新版後直接恢復原標誌。
@@ -122,10 +126,10 @@ GitHub Pages 的來源為 `main` 分支的 `/docs`。更新時保留相同的網
 
 解壓縮後可在儲存庫根目錄執行 `python -m http.server 8080`，用瀏覽器開啟 `http://localhost:8080/docs/` 預覽。請透過 HTTP 開啟，離線功能需要 localhost 或 HTTPS。預覽使用獨立網址，不會顯示原網站的帳本。正式更新請保留原本的 `PriceSlider/` 路徑，勿清除網站資料。
 
-此 ZIP 包含完整網頁原始碼、離線與 OCR 資產、README 和封面，未包含 `.git` 歷史、個人帳本或建置環境。Android 原生 App 不在原有 repo 結構內。**Android 1.0.12 ARM64 測試版**為獨立交付，並保留 0.5.45 的小工具語言修正，本包沒有 APK、簽章或金鑰。詳見 [版本說明](RELEASE-NOTES.md)。
+此 ZIP 包含完整網頁原始碼、離線與 OCR 資產、README 和封面，未包含 `.git` 歷史、個人帳本或建置環境。Android 原生 App 不在原有 repo 結構內。**Android 1.0.13 ARM64 正式版**為獨立交付，並保留 0.5.45 的小工具語言修正，本包沒有 APK、簽章或金鑰。詳見 [版本說明](RELEASE-NOTES.md)。
 
 在「⋯」右上角點喇叭可切換音效，設定保存在本機。
 
 ## 更新方式
 
-PWA 會在啟動、回到前景或重新連線時檢查，正常檢查間隔至少五分鐘。只用標誌提示，沒有自動跳出的更新視窗。也可進「⋯ → 檢查更新」。先儲存編輯，再點「立即更新」。若 iPhone 主畫面版仍顯示舊版，儲存後從 App 切換器關閉，再開啟原圖示確認版本。保留原 App、圖示與網站資料。
+PWA 會在啟動、回到前景或重新連線時檢查，正常檢查間隔至少五分鐘。只用標誌提示，沒有自動跳出的更新視窗。先儲存編輯，再點有下載箭頭的標誌。若 iPhone 主畫面版仍顯示舊版，儲存後從 App 切換器關閉，再開啟原圖示確認版本。保留原 App、圖示與網站資料。

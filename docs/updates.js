@@ -1,7 +1,5 @@
 'use strict';
-const updateVersion='1.0.12';
-// Reuse the original PWA update control icon.
-const updateIcon='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M20 15a8.5 8.5 0 0 1-14 3l-3-4"/></svg>';
+const updateVersion='1.0.13';
 const updateText={
  otherTabs:['請先儲存並關閉其他 Price Slider 分頁，再點更新。','Save and close other Price Slider tabs, then retry.','请先保存并关闭其他 Price Slider 标签页，再点更新。','ほかの Price Slider タブで保存して閉じてから、再度更新してください。','다른 Price Slider 탭에서 저장한 후 닫고 다시 업데이트하세요.'],
  help:['更新說明','Update instructions','更新说明','更新手順','업데이트 안내'],
@@ -18,11 +16,11 @@ const updateText={
  none:['尚未找到附有相容 ARM64 APK 的正式版本。','No stable release with a compatible ARM64 APK was found.','尚未找到附有兼容 ARM64 APK 的正式版本。','対応する ARM64 APK を含む正式版が見つかりません。','호환 ARM64 APK가 포함된 정식 버전을 찾지 못했습니다.'],
  draft:['請先儲存或取消目前編輯，再回來更新。草稿已保留。','Save or cancel your edits before updating. Your draft is kept.','请先保存或取消当前编辑，再回来更新。草稿已保留。','編集中の内容を保存またはキャンセルしてから更新してください。下書きは保持しています。','편집 내용을 저장하거나 취소한 뒤 업데이트하세요. 초안은 유지됩니다.'],
  release:['開啟正式下載頁','Open official download page','打开正式下载页','公式ダウンロードページを開く','공식 다운로드 페이지 열기'],
- pwa1:['先儲存編輯。頂端標誌出現箭頭時，點標誌即可更新。也可到「⋯ → 檢查更新」。','Save your edits. Tap the logo with the download arrow to update, or open “⋯ → Check for updates”.','先保存编辑。顶部标志出现下载箭头时，点标志更新，也可到「⋯ → 检查更新」。','編集を保存し、上部のロゴにダウンロード矢印が出たらタップします。「⋯ → 更新を確認」も使えます。','편집을 저장하세요. 상단 로고에 다운로드 화살표가 보이면 로고를 누르거나 “⋯ → 업데이트 확인”을 여세요.'],
- pwa2:['新版就緒後點「立即更新」，本頁會更新並重新開啟。帳本和照片會保留。','When ready, tap “Update now”. This page updates and reopens, keeping your ledger and photos.','新版就绪后点「立即更新」，本页会更新并重新打开。账本和照片会保留。','準備できたら「今すぐ更新」を押します。帳簿と写真を保ったまま再表示します。','준비되면 “지금 업데이트”를 누르세요. 장부와 사진을 유지하며 다시 열립니다.'],
+ pwa1:['App 會自動檢查新版。先儲存編輯，等頂端標誌出現下載箭頭後點標誌更新。','Updates are checked automatically. Save your edits, then tap the logo when it shows a download arrow.','应用会自动检查新版。先保存编辑，等顶部标志出现下载箭头后点标志更新。','新しいバージョンは自動で確認されます。編集を保存してから、上部のロゴにダウンロード矢印が出たらタップしてください。','새 버전을 자동으로 확인합니다. 편집 내용을 저장한 뒤 상단 로고에 다운로드 화살표가 나타나면 로고를 누르세요.'],
+ pwa2:['更新後頁面會重新開啟，帳本和照片會保留。','The page reopens after updating, keeping your ledger and photos.','更新后页面会重新打开，账本和照片会保留。','更新後にページが再度開き、帳簿と写真は保持されます。','업데이트 후 장부와 사진을 유지한 채 페이지가 다시 열립니다.'],
  pwa3:['iPhone 主畫面版若未更新，先儲存，再從 App 切換器關閉 Price Slider，重開原主畫面圖示，確認版本號。','If the iPhone Home Screen app stays on the old version, save, close Price Slider in the app switcher, then reopen its existing icon and check the version.','iPhone 主屏幕版若未更新，先保存，再从 App 切换器关闭 Price Slider，重开原主屏幕图标，确认版本号。','iPhone ホーム画面版が変わらない場合は保存後、App スイッチャーで閉じ、元のアイコンから開いて版番号を確認します。','iPhone 홈 화면 앱이 이전 버전이면 저장 후 앱 전환기에서 닫고 기존 아이콘으로 다시 열어 버전을 확인하세요.'],
  keep:['保留原 App、主畫面圖示與網站資料。','Keep the existing app, Home Screen icon and website data.','保留原 App、主屏幕图标和网站数据。','元のアプリ、ホーム画面アイコン、サイトデータを保持してください。','기존 앱, 홈 화면 아이콘, 웹사이트 데이터를 유지하세요.'],
- android1:['點「開啟正式下載頁」，在 GitHub Release 的 Assets 下載同版本 ARM64 APK。','Tap “Open official download page” and download the matching ARM64 APK from the GitHub Release Assets.','点「打开正式下载页」，在 GitHub Release 的 Assets 下载同版本 ARM64 APK。','「公式ダウンロードページを開く」を押し、GitHub Release の Assets から同じ版の ARM64 APK を取得します。','“공식 다운로드 페이지 열기”를 눌러 GitHub Release Assets에서 같은 버전의 ARM64 APK를 받으세요.'],
+ android1:['系統瀏覽器會開啟官方 ARM64 APK 下載。','Your browser opens the official ARM64 APK download.','系统浏览器会打开官方 ARM64 APK 下载。','ブラウザーで公式 ARM64 APK のダウンロードが開きます。','브라우저에서 공식 ARM64 APK 다운로드가 열립니다.'],
  android2:['開啟 APK，以原簽章覆蓋安裝。不要先解除安裝，帳本和照片會留在原 App。','Open the APK to update the existing app with the original signature. Do not uninstall first; keep your ledger and photos in the app.','打开 APK，以原签名覆盖安装。不要先卸载，账本和照片会留在原 App。','元の署名の APK で上書き更新します。先にアンインストールせず、帳簿と写真を保持してください。','원래 서명의 APK를 열어 기존 앱을 업데이트하세요. 먼저 제거하지 말고 장부와 사진을 유지하세요.'],
  android3:['若 Android 要求允許此來源安裝，依系統指示操作。完成後重開 App，確認版本號。','If Android asks to allow installs from this source, follow its instructions. Reopen the app and check the version after installing.','若 Android 要求允许此来源安装，依系统指示操作。完成后重开 App，确认版本号。','Android がこの提供元の許可を求めた場合はシステムの案内に従います。完了後に開き、版番号を確認します。','Android가 이 출처의 설치 허용을 요청하면 시스템 안내를 따르세요. 설치 후 앱을 열어 버전을 확인하세요.'],
  retry:['重試','Retry','重试','再試行','다시 시도'],
@@ -34,25 +32,15 @@ const updateState={offer:null,status:'',busy:false,last:0,applying:false};
 function stableParts(v){return /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/.test(v)?v.split('.').map(Number):null}
 function versionNewer(a,b=updateVersion){const x=stableParts(a),y=stableParts(b);if(!x||!y)return false;for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false}
 function updateDraftOpen(){
- return !!(editing||practice||pendingBudget?.size||document.querySelector('.dayBudget.dirty')||document.querySelector('dialog[open]:not(#modal)')||(modal.open&&!modal.querySelector('.updatePanel')));
+ return !!(editing||practice||pendingBudget?.size||document.querySelector('.dayBudget.dirty')||document.querySelector('dialog[open]:not(#modal)')||modal.open);
 }
 function updateGuideRows(){return (nativeUpdates()?['pwa1','android1','android2','android3']:['pwa1','pwa2','pwa3','keep']).map(U)}
 function updateGuideMarkup(){return '<ol class="updateSteps">'+updateGuideRows().map(t=>'<li>'+esc(t)+'</li>').join('')+'</ol>'}
 function updateManual(q=''){
- const title=U('check'),rows=updateGuideRows(),words=[title,...rows].join(' ').toLocaleLowerCase();
+ const title=U('help'),rows=updateGuideRows(),words=[title,...rows].join(' ').toLocaleLowerCase();
  return !q||words.includes(q)?'<section id="updateManual"><h3>'+title+'</h3>'+updateGuideMarkup()+'</section>':'';
 }
-function updateStatus(){return updateState.status?U(updateState.status)+(updateState.status==='current'?' · '+updateVersion:''):updateState.offer?'':updateVersion}
-function updatePanel(){
- const offer=updateState.offer;
- return '<button type="button" data-act="checkVersion"'+(updateState.busy?' disabled':'')+'>'+updateIcon+'<span>'+U('check')+'</span></button><small role="status">'+esc(updateStatus())+'</small>'+
- (offer?'<div class="updateAvailable"><strong>'+U('ready')+' · '+esc(offer.version)+'</strong><button type="button" data-update="apply"'+(updateState.applying||updateState.busy?' disabled':'')+'>'+U(nativeUpdates()?'release':'now')+'</button><details class="updateHelp"><summary>'+U('help')+'</summary>'+updateGuideMarkup()+'</details></div>':'<details class="updateHelp"><summary>'+U('check')+' · '+updateVersion+'</summary>'+updateGuideMarkup()+'</details>');
-}
-function checkEntry(){if(updateState.status==='draft'&&!updateDraftOpen())updateState.status='';return '<div class="updatePanel">'+updatePanel()+'</div>'}
-function renderUpdateStatus(){
- for(const panel of document.querySelectorAll('.updatePanel'))panel.innerHTML=updatePanel();
- markUpdate();
-}
+function renderUpdateStatus(){markUpdate()}
 // Coordinates measured in mark.png, including its transparent margins.
 // Keep the arrow upright on the solid coin throughout the S-shaped motion.
 const updateCoinSvg='<svg viewBox="0 0 384 384" width="44" height="44" aria-hidden="true" focusable="false">'+
@@ -149,15 +137,8 @@ function markLogo(){
  if(logo.title!==title){logo.setAttribute('aria-label',title);logo.title=title}
  logo.disabled=updateState.applying
 }
-function markUpdate(){
- markLogo()
- const menu=document.querySelector('#header [data-act=menu]');
- if(menu){
-  menu.classList.toggle('hasUpdate',!!updateState.offer);
-  if(updateState.offer){if(!Object.hasOwn(menu.dataset,'updateTitle'))menu.dataset.updateTitle=menu.getAttribute('title')||'';menu.title=U('ready')+' '+updateState.offer.version}
-  else if(Object.hasOwn(menu.dataset,'updateTitle')){menu.title=menu.dataset.updateTitle;delete menu.dataset.updateTitle}
- }
-}
+function markUpdate(){markLogo()}
+
 function workerVersion(worker,signal){return new Promise(resolve=>{
  if(!worker||signal?.aborted)return resolve(null);
  const channel=new MessageChannel();let done=false;
@@ -221,22 +202,39 @@ async function checkAndroid(signal){
  }
  throw Error('failed');
 }
+// An offline check must not throttle the first real check after reconnect.
+let reconnectPending=false,connectionEpoch=0,retryTimer=0
+function resumeChecks(){
+ if(!navigator.onLine||document.hidden||updateState.busy||updateState.applying)return
+ if(reconnectPending){reconnectPending=false;updateState.last=0}
+ checkVersion(null,true)
+}
 async function checkVersion(_button,automatic=false){
  if(updateState.busy||updateState.applying)return;
  if(automatic&&(document.hidden||Date.now()-updateState.last<300000))return;
+ if(!navigator.onLine){clearOfflineOffer();return}
+ clearTimeout(retryTimer)
+ const epoch=connectionEpoch
  updateState.last=Date.now();updateState.offer=null;updateState.busy=true;updateState.status='checking';renderUpdateStatus();
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
  try{
   if(!navigator.onLine)throw Error('offline');
   const result=await Promise.race([(nativeUpdates()?checkAndroid:checkPwa)(controller.signal),new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(Error('failed')),{once:true}))]);
   if(!navigator.onLine)throw Error('offline');
+  if(epoch!==connectionEpoch)return;
   if(result.status==='ready'&&versionNewer(result.version)){
    updateState.offer={version:result.version};updateState.status='';
   }else if(result.status==='current'||result.status==='none'){
    updateState.offer=null;updateState.status=result.status;
   }else throw Error(['limited','offline','unsupported'].includes(result.status)?result.status:'failed');
  }catch(error){updateState.offer=null;updateState.status=!navigator.onLine?'offline':Object.hasOwn(updateText,error.message)?error.message:'failed'}
- finally{clearTimeout(timeout);updateState.busy=false;renderUpdateStatus()}
+ finally{
+  clearTimeout(timeout);updateState.busy=false;renderUpdateStatus()
+  if(reconnectPending)resumeChecks()
+  else if(updateState.status==='failed'&&navigator.onLine){
+   retryTimer=setTimeout(()=>{if(!document.hidden&&!updateState.busy&&!updateState.applying)checkVersion(null,false)},60000)
+  }
+ }
 }
 async function applyUpdate(fromLogo=false){
  if(!updateState.offer||updateState.applying||updateState.busy)return;
@@ -244,7 +242,12 @@ async function applyUpdate(fromLogo=false){
  if(updateDraftOpen()){updateState.status='draft';renderUpdateStatus();if(!modal.open)notice(U('draft'));return}
  if(nativeUpdates()){
   if(fromLogo&&typeof window.PriceAndroid.openUpdateApk==='function'){
-   if(window.PriceAndroid.openUpdateApk()===false){updateState.offer=null;updateState.status='failed';renderUpdateStatus();notice(U('failed'))}
+   try{
+    if(window.PriceAndroid.openUpdateApk()===false)throw Error('failed')
+   }catch{
+    // Keep the confirmed offer actionable if the browser failed to launch.
+    updateState.status='failed';renderUpdateStatus();notice(U('failed'))
+   }
   }else window.PriceAndroid.openUpdateRelease();
   return;
  }
@@ -261,22 +264,22 @@ async function applyUpdate(fromLogo=false){
   location.reload();
  }catch(error){
   try{sessionStorage.removeItem(coinReturnKey)}catch{}
-  if(error.message!=='draft'&&error.message!=='otherTabs')updateState.offer=null;
+  if(!navigator.onLine)updateState.offer=null;
   updateState.status=!navigator.onLine?'offline':Object.hasOwn(updateText,error.message)?error.message:'failed';
   if(!modal.open)notice(U(updateState.status))
  }
- finally{clearTimeout(timeout);updateState.applying=false;renderUpdateStatus()}
+ finally{clearTimeout(timeout);updateState.applying=false;renderUpdateStatus();if(reconnectPending)resumeChecks()}
 }
-document.addEventListener('click',event=>{if(event.target.closest('[data-update=apply]'))applyUpdate()});
 function clearOfflineOffer(){
+ clearTimeout(retryTimer);connectionEpoch++;reconnectPending=true
  updateState.offer=null;updateState.status='offline';renderUpdateStatus()
 }
 window.addEventListener('offline',clearOfflineOffer);
-window.addEventListener('online',()=>checkVersion(null,true));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkVersion(null,true);markUpdate()}});
+window.addEventListener('online',resumeChecks);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){resumeChecks();markUpdate()}});
 window.addEventListener('load',()=>{
- setTimeout(()=>checkVersion(null,true),2500);
- setInterval(()=>checkVersion(null,true),1800000);
+ setTimeout(resumeChecks,2500);
+ setInterval(resumeChecks,1800000);
 
  if(!nativeUpdates()&&'serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',async()=>{
   const version=await workerVersion(navigator.serviceWorker.controller);

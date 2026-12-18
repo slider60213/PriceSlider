@@ -115,8 +115,8 @@ function fitLedgerHeader(){
 }
 window.addEventListener('resize',()=>{if(modal.open&&modal.classList.contains('ledgerMenu'))fitLedgerHeader()});
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.12 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
- lessonMenuButton()+installEntry()+checkEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.13 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ lessonMenuButton()+installEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'),'ledgerMenu',ledgerHeader());fitLedgerHeader()}
 function pageTitle(){
  const title=detail?(detail.length===1?ui('單品歷史','Price history'):ui('多商品比價','Compare prices')):[ui('商品紀錄','Items'),ui('商品比價','Compare prices'),ui('收支狀況','Budget overview')][tab];
@@ -995,7 +995,6 @@ document.addEventListener('click',async e=>{
  case 'menu':toolsMenu();break;
  case 'feedback':openFeedback();break;
  case 'clickSound':toggleClickSound();break;
- case 'checkVersion':await checkVersion(b);break;
  case 'logoUpdate':await applyUpdate(true);break;
  case 'installGuide':closeBox();openInstallGuide(false);break;case 'learn':lessonMenu();break;case 'manual':lessonManual();break;case 'exercise':startPractice(+id);break;
  case 'profiles':profilesBox();break;
@@ -3758,7 +3757,7 @@ const {playButtonSound,playSwipeSound}=(()=>{
   return {playButtonSound:()=>play(),playSwipeSound:direction=>play(direction)};
 })();
 
-const pwaRelease='1.0.12'
+const pwaRelease='1.0.13'
 
 // Keep the date filter and budget independent of the inspection window.
 function bindSpendingGestures(){
