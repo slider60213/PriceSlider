@@ -21,12 +21,29 @@ async function resetBook(){
  pendingBudget=null;data=book;tab=0;filter=0;term=['','',''];date=today();homeEnd=date;month=date.slice(0,7);detail=null;selected.clear();preset='week';range=period('week');closeBox();render()
 }
 function closeBox(){endPhotoJob();modal.close();modal.innerHTML='';editing=null}
-function box(title,body,klass=''){modal.className=klass;modal.innerHTML='<div class="bar dlgtitle"><h2 id="dlgTitle">'+title+'</h2>'+ib('close','X',ui('關閉','Close'))+'</div>'+body;modal.setAttribute('aria-labelledby','dlgTitle');if(!modal.open)modal.showModal();modal.scrollTop=0}
+function box(title,body,klass='',actions=''){modal.className=klass;modal.innerHTML='<div class="bar dlgtitle"><h2 id="dlgTitle">'+title+'</h2>'+actions+ib('close','X',ui('關閉','Close'))+'</div>'+body;modal.setAttribute('aria-labelledby','dlgTitle');if(!modal.open)modal.showModal();modal.scrollTop=0}
 function confirmBox(t,msg,action,label,id='',cl='danger'){box(t,'<p>'+msg+'</p><div class="actions">'+button('close',ui('取消','Cancel'),'muted')+button(action,label,cl,id)+'</div>')}
+function ledgerHeader(){
+ return '<div class="ledgerActions">'+soundEntry()+feedbackHeader()+'</div>'
+}
+// Measure the actual translations and text scaling instead of assuming a device width.
+function fitLedgerHeader(){
+ const head=modal.querySelector('.dlgtitle'),actions=head?.querySelector('.ledgerActions');
+ if(!actions)return;
+ const title=head.querySelector('h2'),close=head.querySelector('.icon');
+ head.classList.remove('isCompact','isStacked','isNarrow');
+ const fits=()=>title.offsetWidth+actions.offsetWidth+close.offsetWidth+2*parseFloat(getComputedStyle(head).columnGap)<=head.clientWidth;
+ if(!fits())head.classList.add('isCompact');
+ if(!fits()){
+   head.classList.add('isStacked');
+   if(actions.scrollWidth>head.clientWidth)head.classList.add('isNarrow')
+ }
+}
+window.addEventListener('resize',()=>{if(modal.open&&modal.classList.contains('ledgerMenu'))fitLedgerHeader()});
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.0 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
- lessonMenuButton()+installEntry()+checkEntry()+soundEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
- button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint')+feedbackFooter())}
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.3 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ lessonMenuButton()+installEntry()+checkEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
+ button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'),'ledgerMenu',ledgerHeader());fitLedgerHeader()}
 function pageTitle(){
  const title=detail?(detail.length===1?ui('單品歷史','Price history'):ui('多商品比價','Compare prices')):[ui('商品紀錄','Items'),ui('商品比價','Compare prices'),ui('收支狀況','Budget overview')][tab];
  return '<div class="bar title"><h1>'+title+'</h1>'+(detail?button('back',ic('ArrowLeft',18)+ui('返回','Back'),'muted'):tab===0?sortTools('home')+button('new',ic('Plus',26),'gold addRecord','',ui('新增紀錄','New entry')):tab===1?orderButton():'')+'</div>';
@@ -914,7 +931,7 @@ case 'edit':editor(id);break;
  case 'homeBudget':if(data.budgets[homeKey()]==null){$('.dayBudget input').focus()}else{tab=2;term[2]='';syncAccount(date,homeEnd);render()}break;
 
  case 'prior':{let r=data.records.find(v=>v.id===id);if(!r)break;tab=1;selected.clear();showHistory(new Set([key(r)]));break}
- case 'listKey':case 'listDir':changeSorting(b);break;case 'chartPage':turnChartPage(b);break;case 'spendGroup':showSpending(id);break;case 'ledgerDays':daysBox();break
+ case 'listKey':case 'listDir':changeSorting(b);break;case 'chartPage':turnChartPage(b);break;case 'spendGroup':showSpending(id,b.dataset.purchase);break;case 'ledgerDays':daysBox();break
  }
 });
 (async()=>{try{db=await openDB();await resetBook();readSharedShop();startPWA();}catch(e){console.error(e);app.innerHTML=ui('<p>無法開啟本機帳本，請允許網站儲存資料並確認空間足夠，再重新整理。</p>','<p>Cannot open ledger. Check site storage permissions and space, then reload.</p>')}})();
@@ -1696,7 +1713,10 @@ function attachTabSwipe(){
      settle(g.shift);return
    }
    app.style.transform='';
-   if(practice&&((dx>0)!==(practice.step.motion==='right'))){settle(g.shift);retryExercise();return}switchTab(dest);
+   if(practice&&((dx>0)!==(practice.step.motion==='right'))){settle(g.shift);retryExercise();return}
+   switchTab(dest);
+   // Use physical swipe direction, not tab numbers (the order is 2, 0, 1).
+   if(e.isTrusted&&tab===dest&&tab!==g.from&&clickEnabled)playSwipeSound(dx<0?'left':'right');
    settle(Math.sign(-dx)*Math.min(innerWidth*.26,110))
  }
  document.addEventListener('pointerdown',begin);
@@ -1976,7 +1996,7 @@ function changeSorting(el){
  const keyboard=el.matches(':focus-visible');
  if(scope==='home'){el.closest('.sortTools').outerHTML=sortTools(scope);updateHomeLists()}
  else if(scope==='days')daysBox();
- else if(scope==='group')showSpending(modal.dataset.group);
+ else if(scope==='group')showSpending(modal.dataset.group,modal.dataset.purchase);
  else update();
  if(keyboard)document.querySelector('[data-act="'+action+'"][data-id="'+scope+'"]')?.focus({preventScroll:true})
 }
@@ -2102,7 +2122,7 @@ function spendingChart(report){
  if((budget==null&&!spent)||!Number.isFinite(spent)||(budget!=null&&!Number.isFinite(budget)))return '';
  const model=spendingModel(report),{title,start,n,page,pages}=model;
  const {graphic,tip}=spendingGraphic(model);
- const help=[calText('點一下長條，查看當日明細。','Tap a bar for daily purchases.','点一下柱形查看当日明细。','棒をタップして当日の明細を表示します。','막대를 눌러 그날의 내역을 확인하세요。'),...guideLines('zoomX'),calText('雙指縱向縮放金額','Pinch vertically for amounts','双指纵向缩放金额','縦にピンチで金額を拡大縮小','두 손가락으로 세로 조절 시 금액 확대·축소'),...guideLines('zoomXY','pan','reset')];
+ const help=[calText('點色塊，只看該筆消費。','Tap a segment for one purchase.','点色块，只看该笔消费。','色の区画をタップして1件を表示。','색상 구간을 누르면 한 건만 보여요.'),calText('點橫軸日期，查看當天全部消費。','Tap a date below the bars for the whole day.','点横轴日期，查看当天全部消费。','横軸の日付をタップしてその日の全件を表示。','가로축의 날짜를 누르면 하루 전체를 보여요.'),...guideLines('zoomX'),calText('雙指縱向縮放金額','Pinch vertically for amounts','双指纵向缩放金额','縦にピンチで金額を拡大縮小','두 손가락으로 세로 조절 시 금액 확대·축소'),...guideLines('zoomXY','pan','reset')];
  return '<section class="panel spendPanel"><div class="bar chartHeading">'+comparison.tipButton('spendingHelp',title,help)+chartControls(page,pages,start,n)+'</div><div id="spendViewport">'+graphic+'</div><div class="smallAmounts">'+tip+'</div></section>'
 }
 function spendingGraphic(model){
@@ -2131,13 +2151,16 @@ function spendingGraphic(model){
    const y0=zero-day.covered*scale;
    svg+='<g class="balanceColumn" data-end="'+date+'"><g clip-path="url(#spendBounds)">';
    if(remaining>0)svg+='<rect class="budgetLimit" data-cents="'+remaining+'" x="'+x+'" y="'+(zero-remaining*scale)+'" width="'+w+'" height="'+remaining*scale+'" fill="none" stroke="'+edge+'" stroke-width="1.6" stroke-dasharray="6 4"/>';
-   function segment(pos,amount,fill,cl){
+   function segment(pos,amount,fill,cl,g){
      if(!(amount>0))return '';
      const full=amount*scale,text=amounts.format(amount/100);
      const top=Math.max(pos,18),h=Math.min(194,pos+full)-top;
      if(h<=0||labelWidth<=0)return '';
      const ink=cl==='excess'?'var(--over-ink)':'var(--paid-ink)';
-     let block='<rect class="'+cl+'" data-cents="'+amount+'" x="'+x+'" width="'+w+'" y="'+pos+'" height="'+full+'" fill="'+fill+'"/>';
+     const name=g.rows[0].shop||g.rows[0].name;
+     const label=md(date)+' · '+g.at.slice(11,16)+' · '+name+' · '+formatCash(g.value,code);
+     const action=' data-act="spendGroup" data-id="'+date+'" data-purchase="'+esc(g.id)+'" aria-label="'+esc(label)+'"';
+     let block='<rect class="'+cl+' purchaseHit"'+action+' tabindex="0" role="button" data-cents="'+amount+'" x="'+x+'" width="'+w+'" y="'+pos+'" height="'+full+'" fill="'+fill+'"/>';
      // Allow room for the receipt dividers and the outline. Never distort a bar to fit the text.
      const em=text.replace(/[.,\s]/g,'').length*.65+(text.match(/[.,\s]/g)||[]).length*.35;
      const horizontal=Math.min(15,(labelWidth-5)/em,(h-3)/1.1);
@@ -2146,7 +2169,7 @@ function spendingGraphic(model){
      const size=Math.floor(rotate?vertical:horizontal);
      if(size<11){
        if(!small.has(date))small.set(date,[]);
-       small.get(date).push({text,fill,ink});
+       small.get(date).push({text,fill,ink,action});
        return block
      }
      const transform='translate('+((labelLeft+labelRight)/2)+' '+(top+h/2)+')'+(rotate?' rotate(-90)':'');
@@ -2155,7 +2178,7 @@ function spendingGraphic(model){
    let dividers='',used=0,over=0,previous=0;
    for(const g of day.items){
      const y=y0+(used+over)*scale;
-     svg+=segment(y0+used*scale,g.covered,'var(--mint)','inBudget')+segment(zero+over*scale,g.over,'var(--over-tint)','excess');
+     svg+=segment(y0+used*scale,g.covered,'var(--mint)','inBudget',g)+segment(zero+over*scale,g.over,'var(--over-tint)','excess',g);
      const divider=Math.min(1.6,Math.min(previous,g.value)*scale*.45);
      if(divider>0)dividers+='<line class="receiptDivider" x1="'+x+'" x2="'+(x+w)+'" y1="'+y+'" y2="'+y+'" stroke="white" stroke-width="'+divider+'"/>';
      used+=g.covered;over+=g.over;previous=g.value
@@ -2167,11 +2190,11 @@ function spendingGraphic(model){
    const dateX=Math.min(338,Math.max(74,center));
    if((center>=54&&center<=358||labelWidth>36)&&dateX-lastLabel>=38){
      lastLabel=dateX;
-     svg+='<text class="tickDate" x="'+dateX+'" y="219" text-anchor="middle">'+md(date)+'</text>';
-   }
-   if(day.items.length){
      const label=periodText(date,date)+' · '+formatCash(total,code);
-     svg+='<rect class="bandHit" data-act="spendGroup" data-id="'+date+'" tabindex="0" role="button" aria-label="'+esc(label)+'" x="'+startX+'" y="14" width="'+(endX-startX)+'" height="208" fill="transparent"><title>'+esc(label)+'</title></rect>'
+     // Only the horizontal axis opens the whole day. Keep chart whitespace for gestures.
+     const axisLeft=Math.max(54,dateX-Math.min(28,stride/2)),axisRight=Math.min(358,dateX+Math.min(28,stride/2));
+     svg+='<text class="tickDate" aria-hidden="true" x="'+dateX+'" y="219" text-anchor="middle">'+md(date)+'</text>'+
+       '<rect class="bandHit dateHit" data-act="spendGroup" data-id="'+date+'" tabindex="0" role="button" aria-label="'+esc(label)+'" x="'+axisLeft+'" y="195" width="'+(axisRight-axisLeft)+'" height="35" fill="transparent"><title>'+esc(label)+'</title></rect>'
    }
    svg+='</g>';
    if(remaining!=null)remaining-=day.covered
@@ -2180,8 +2203,8 @@ function spendingGraphic(model){
  if(small.size){
    const lines=[];
    for(const [date,values] of small){
-     const chips=values.map(({fill,text,ink})=>'<span style="background:'+fill+';color:'+ink+';padding:3px 7px;border-radius:5px;font-weight:700">'+esc(text)+'</span>').join('');
-     lines.push('<button type="button" class="link" data-act="spendGroup" data-id="'+date+'" style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:14px;padding:4px 0;min-height:38px"><span>'+md(date)+'</span>'+chips+'</button>')
+     const chips=values.map(({fill,text,ink,action})=>'<button type="button" class="link purchaseChip"'+action+'><span style="background:'+fill+';color:'+ink+'">'+esc(text)+'</span></button>').join('');
+     lines.push('<div class="spendChipRow"><button type="button" class="link" data-act="spendGroup" data-id="'+date+'">'+md(date)+'</button>'+chips+'</div>')
    }
    const caption=calText('較小色塊的金額','Amounts for small segments','较小色块的金额','小さい区分の金額','작은 구간 금액');
    const many=[...small.values()].reduce((n,v)=>n+v.length,0)>4;
@@ -2191,22 +2214,25 @@ function spendingGraphic(model){
 }
 
 function daysBox(){purchaseDetails('days',...range,'')}
-function showSpending(date){
+function showSpending(date,purchase){
  if(!validDay(date)||date<range[0]||date>range[1])return;
- purchaseDetails('group',date,date,'');
- modal.dataset.group=date
+ if(purchase===undefined)delete modal.dataset.purchase;
+ else modal.dataset.purchase=purchase;
+ modal.dataset.group=date;
+ purchaseDetails('group',date,date,'',purchase)
 }
-function purchaseDetails(scope,first,end,query){
+function purchaseDetails(scope,first,end,query,purchase){
  const report=accountingReport(query);
  const selected=new Set(report.rows.filter(r=>r.at.slice(0,10)>=first&&r.at.slice(0,10)<=end).map(r=>r.id));
- const groups=spendingGroups(report).filter(g=>g.rows.some(r=>selected.has(r.id)));
+ // Keep the complete budget allocation, then filter by the original purchase ID.
+ const groups=spendingGroups(report).filter(g=>(purchase===undefined||g.id===purchase)&&g.rows.some(r=>selected.has(r.id)));
  const records=orderedGroups(groups,scope).flatMap(g=>g.rows);
  const many=first!==end;
  const markup=sortState(scope).price?'<div class="rows">'+receiptRows(records,many)+'</div>':homeRows(records,many);
  const summary=scope==='group'?'<div class="bar spendPeriod"><b>'+periodText(first,end)+'</b><b>'+sumCash(records)+'</b></div>':'';
  box(ui('消費明細','Purchases'),records.length?summary+markup:blank(ui('這段期間沒有消費','No purchases during this period')),'dailyDetails');
  if(!records.length)return;
- modal.querySelector('.dlgtitle h2').insertAdjacentHTML('afterend',sortTools(scope));
+ if(purchase===undefined)modal.querySelector('.dlgtitle h2').insertAdjacentHTML('afterend',sortTools(scope));
  const index=new Map(groups.map(g=>[g.id,g]));
  for(const card of modal.querySelectorAll('.row[data-row]')){
    const g=index.get(card.dataset.row);
@@ -2223,7 +2249,7 @@ function purchaseDetails(scope,first,end,query){
  }
 }
 document.addEventListener('keydown',e=>{
- if(e.target.matches?.('.bandHit')&&['Enter',' '].includes(e.key)){e.preventDefault();showSpending(e.target.dataset.id)}
+ if(e.target.matches?.('.spendingPlot [data-act=spendGroup]')&&['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)showSpending(e.target.dataset.id,e.target.dataset.purchase)}
 })
 
 // Separate coordinates let the user edit the label without losing a pin.
@@ -2732,9 +2758,12 @@ function lessons(){
  step('[data-act=range][data-id=today]','本日|Today|本日|今日|오늘','點**本日**，只看今天的消費。|Tap **Today** to see only today’s purchases.|点**本日**，只看今天的消费。|**今日**を押して今日の支出だけを見ます。|**오늘**을 눌러 오늘 지출만 봅니다.',()=>preset==='today'&&range[0]===range[1]),
  step('.periodBudget','期間預算|Period budget|期间预算|期間予算|기간 예산','點金額輸入 **60**，再點亮起的 **✓**。|Enter **60** in Period budget and tap **✓** to save.|在期间预算输入 **60**，点 **✓** 保存。|期間予算に **60** と入力し **✓** で保存します。|기간 예산에 **60**을 입력하고 **✓**로 저장하세요.',()=>data.budgets[date+'/'+date]===6000&&!!$('.spendingPlot .excess'),{form:'.periodBudget',amount:60}),
  step('.spendingPlot .inBudget','預算內支出|Within budget|预算内支出|予算内の支出|예산 내 지출','兩段**綠色**各代表一筆消費，合計用完 NT$60。|Two **green** segments use all NT$60 of the budget.|两段**绿色**各代表一笔消费，合计用完 NT$60。|**緑の2区分**で予算 NT$60 を使い切りました。|**초록색 두 칸**이 예산 NT$60을 다 썼습니다.',null,{...see,to:'.spendingPlot .inBudget ~ .inBudget'}),
- step('.spendingPlot .excess','超支金額|Over budget|超支金额|予算超過|초과 금액','點 0 下方的**紅色**，查看超支的消費。|Tap **red** below zero to find the overspend.|点 0 下方的**红色**，查看超支的消费。|0 より下の**赤い部分**で超過分の明細を開きます。|0 아래 **빨간색**을 눌러 초과 내역을 봅니다.',()=>!!$('#modal.dailyDetails .row .bad'),{accept:'.bandHit'}),
- step('#modal .row .bad','消費明細|Purchases|消费明细|支出明細|소비 내역','第二筆 NT$45 中，有 **NT$20** 超出預算。|Of the second NT$45 purchase, **NT$20** exceeded the budget.|第二笔 NT$45 中，有 **NT$20** 超出预算。|2件目の NT$45 のうち **NT$20** が予算超過です。|두 번째 NT$45 중 **NT$20**가 예산을 넘었습니다.',null,see),
- step(close,'關閉明細|Close purchases|关闭明细|明細を閉じる|내역 닫기','點明細的 **×** 回到記帳。|Tap **×** to return to Budget.|点明细的 **×** 回到记账。|明細の **×** で家計簿に戻ります。|내역의 **×**를 눌러 가계부로 돌아갑니다.',()=>!modal.open)
+ step('.spendingPlot .excess','單筆消費|Single purchase|单笔消费|1件の支出|개별 지출','點 **紅色色塊**，只查看該筆消費。|Tap the **red segment** to see just that purchase.|点**红色色块**，只查看该笔消费。|**赤い区画**を押してその1件だけを確認します。|**빨간 구간**을 눌러 해당 지출 한 건만 확인하세요.',()=>!!$('#modal.dailyDetails[data-purchase] .row .bad')&&modal.querySelectorAll('.row[data-row]').length===1),
+ step('#modal .row .bad','超支金額|Over budget|超支金额|予算超過|초과 금액','這筆 NT$45 的消費中，有 **NT$20** 超出預算。|This NT$45 purchase exceeded the budget by **NT$20**.|这笔 NT$45 的消费中，有 **NT$20** 超出预算。|NT$45 の支出のうち **NT$20** が予算超過です。|NT$45 중 **NT$20**가 예산을 넘었어요.',null,see),
+ step(close,'關閉單筆明細|Close purchase|关闭单笔明细|1件の明細を閉じる|개별 내역 닫기','點 **×**，回到長條圖。|Tap **×** to return to the chart.|点 **×**，回到柱状图。|**×** でグラフに戻ります。|**×**를 눌러 차트로 돌아가세요.',()=>!modal.open),
+ step('.spendingPlot .dateHit','橫軸日期|Date on the axis|横轴日期|横軸の日付|가로축 날짜','點長條下方的**日期**，查看整天的消費。|Tap the **date** below the bar to see all purchases that day.|点柱形下方的**日期**，查看整天的消费。|棒の下の**日付**を押してその日の全件を確認します。|막대 아래 **날짜**를 눌러 하루 전체 지출을 확인하세요.',()=>!!$('#modal.dailyDetails[open]:not([data-purchase])')&&modal.querySelectorAll('.row[data-row]').length===2),
+ step('#modal .spendPeriod','當日消費|Daily purchases|当日消费|その日の支出|하루 지출','確認兩筆消費合計 **NT$80**。|Check that the two purchases total **NT$80**.|确认两笔消费合计 **NT$80**。|2件の合計が **NT$80** か確認します。|두 건의 합계가 **NT$80**인지 확인하세요.',null,see),
+ step(close,'關閉當日明細|Close daily purchases|关闭当日明细|当日の明細を閉じる|하루 내역 닫기','點 **×** 回到記帳。|Tap **×** to return to Budget.|点 **×** 回到记账。|**×** で家計簿に戻ります。|**×**를 눌러 가계부로 돌아가세요.',()=>!modal.open)
  ]),
  topic('ChartNoAxesCombined','商品比價與圖例|Compare & organize|商品比价与图例|価格比較と凡例|가격 비교와 범례',[
  step('nav [data-id="1"]','比價|Compare|比价|比較|비교','點**比價**，查看商品。|Tap **Compare** to see products.|点**比价**，查看商品。|**比較**で商品を表示します。|**비교**를 눌러 상품을 봅니다.',()=>tab===1),
@@ -2758,8 +2787,8 @@ function lessons(){
  step('.addRecord','新增一筆|Start an entry|新增一笔|記録を追加|기록 추가','點首頁的 **＋**。練習使用範例發票。|Tap **+** on Home. We’ll use a sample receipt.|点首页的 **＋**，使用示例发票。|ホームの **＋** で見本を使います。|홈의 **＋**를 눌러 예시로 연습하세요.',()=>!!$('#entry .scanBtn')),
  step('#entry .scanBtn','找到掃描鍵|Find the scanner|找到扫描键|スキャンを開く|스캔 버튼','點相機和相簿中間的**掃描圖示**。|Tap **Scan** between Camera and Photos.|点相机和相册中间的**扫描图标**。|カメラと写真の間の**読取ボタン**を押します。|카메라와 앨범 사이의 **스캔**을 누르세요.',()=>!!$('#invoiceDialog[open]')),
  step('#invoiceDialog .hint','發票要拍哪裡|Frame the receipt|拍摄范围|撮影範囲|촬영 범위','電子發票拍入**兩個 QR Code**。直式發票拍清楚**日期和總計**。|Include **both QR codes** or the paper receipt’s **date and total**.|拍下**两个二维码**，或直式发票的**日期和总计**。|**QRコード2個**、または紙の**日付と合計**を写します。|**QR 두 개** 또는 종이 영수증의 **날짜와 합계**를 담으세요.',null,see),
- step('#invoiceDialog .mint','已有照片|Existing photo|已有照片|撮影済みの写真|기존 사진','手機已有發票照片時，可從**相簿**選取。|For a saved receipt, use **Photo library**.|已有发票照片可从**相册**选择。|保存済みの写真は**アルバム**から選べます。|저장된 사진은 **앨범**에서 선택하세요.',null,see),
- step('#invoiceDialog .gold','練習拍照|Practice capture|练习拍照|撮影練習|촬영 연습','點**拍照**帶入範例，不會啟動相機。|Tap **Camera** for a sample. The camera stays off.|点**拍照**使用示例，不会开启相机。|**撮影**で見本を読み込みます。カメラは開きません。|**촬영**을 눌러 예시를 불러오세요. 카메라는 켜지지 않아요.',()=>!$('#invoiceDialog[open]')&&$('#entry')?.lines.length===2),
+ step('#invoiceDialog .scanAlbum','已有照片|Existing photo|已有照片|撮影済みの写真|기존 사진','手機已有發票照片時，可從**相簿**選取。|For a saved receipt, use **Photo library**.|已有发票照片可从**相册**选择。|保存済みの写真は**アルバム**から選べます。|저장된 사진은 **앨범**에서 선택하세요.',null,see),
+ step('#invoiceDialog .scanLive',scanLabels.live.join('|'),scanLabels.practice.join('|'),()=>!$('#invoiceDialog[open]')&&$('#entry')?.lines.length===2),
  step('#entry .lineRows','核對品項|Review items|核对商品|品目を確認|항목 확인','核對**品名、單價和數量**。只讀到總額時，可自行補品項。|Check **items, prices and quantities**. Add missing items if only a total appears.|核对**品名、单价和数量**，可手动补全。|**品名・単価・数量**を確認し、不足分は手入力できます。|**품명, 단가, 수량**을 확인하고 누락된 항목은 입력하세요.',null,see),
  step('#entry #cost','確認總額|Check the total|确认总额|合計を確認|합계 확인','兩項合計應為 **NT$80**。|The two items should total **NT$80**.|两项合计应为 **NT$80**。|合計は **NT$80** です。|두 항목의 합계는 **NT$80**입니다.',null,see),
  step('#entry .save','發票入帳|Save receipt|发票入账|レシートを保存|영수증 저장','點**儲存紀錄**，把這兩項存成一筆消費。|Tap **Save** to record one purchase.|点**保存记录**，记为一笔消费。|**保存**で1件の支出にします。|**저장**을 눌러 한 건으로 기록하세요.',()=>!modal.open&&data.records.length===2,{form:'#entry'}),
@@ -2780,7 +2809,7 @@ function lessonManual(){
    $('#guideList').innerHTML=all.map((l,j)=>{
      const rows=l.steps.map((s,i)=>(l.title+' '+s.title+' '+s.text).toLocaleLowerCase().includes(q)?'<li value="'+(i+1)+'"><strong>'+s.title+'</strong><div>'+richStep(s.text)+'</div></li>':'').join('')
      return rows?'<section>'+button('exercise',ic(l.icon)+l.title+ic('ChevronRight'),'guideChoice',String(j))+'<ol>'+rows+'</ol></section>':''
-   }).join('')+updateManual(q)||'<p>'+teach('找不到步驟|No steps found|找不到步骤|見つかりません|검색 결과 없음')+'</p>'
+   }).join('')+updateManual(q)+scanManual(q)||'<p>'+teach('找不到步驟|No steps found|找不到步骤|見つかりません|검색 결과 없음')+'</p>'
  }
  field.oninput()
 }
@@ -2956,7 +2985,7 @@ function positionLesson(center){
  const goal=aim.getBoundingClientRect()
  ring.classList.toggle('iconAim',!!icon||!!paid||el.matches('.boughtTick,.pickAll'))
  const tick=el.matches('.boughtTick,.pickAll')&&el.querySelector('input')?.getBoundingClientRect()
- ring.style.setProperty('--spot',tick?(tick.left+tick.width/2-r.left+1)+'px':'50%')
+ ring.style.setProperty('--spot',el.matches('.purchaseHit')?'22%':el.matches('.dateHit')?'13%':tick?(tick.left+tick.width/2-r.left+1)+'px':'50%')
  ring.style.setProperty('--dest',s.motion==='dates'?Math.abs($(s.to).getBoundingClientRect().left-goal.left)/2+'px':s.motion==='sort'?Math.abs($(s.to).getBoundingClientRect().top-goal.top)/2+'px':'0px')
  ring.classList.toggle('aimUp',r.bottom>top+h-64||y>=r.bottom&&y-r.bottom<52)
  ring.classList.toggle('aimSide',!!icon&&r.left<70&&r.right+80<w)
@@ -3093,20 +3122,6 @@ function invoiceButton(size){
  const shape='<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M2 12h20M8 8h8M8 16h5"/></svg>'
  return button('scanReceipt',shape,'photoSource scanBtn','',scanWord())
 }
-function scanDialog(){
- if(!editing||editing.busy)return
- const form=$('#entry'),dlg=document.createElement('dialog')
- dlg.id='invoiceDialog'
- const title=scanWord()
- const warning=!!form.lines.find(l=>l.product.value||l.price.value||l.spec.value||+l.qty.value!==1)
- const points=[teach('電子發票請拍清楚左右兩個 QR Code|Include both Taiwan invoice QR codes|电子发票请拍清楚左右两个 QR Code|台湾の電子発票は左右の QR コードを写します|대만 전자영수증은 QR 코드 두 개를 함께 찍으세요'),teach('直式發票請對正，拍到日期和總計|Keep paper receipts upright with date and total visible|直式发票请对正，拍到日期和总计|縦長のレシートは日付と合計まで写します|종이 영수증은 날짜와 합계가 보이게 찍으세요')]
- if(warning)points.push(teach('辨識成功會取代目前品項，儲存前請核對|Recognized items replace these rows. Review before saving.|识别成功会替换当前商品，保存前请核对|読み取れた明細で現在の商品を置き換えます|인식된 상품으로 기존 항목을 교체합니다'))
- dlg.innerHTML='<div class="bar dlgtitle"><h2>'+title+'</h2><button type="button" class="icon" aria-label="'+ui('取消','Cancel')+'">'+ic('X')+'</button></div>'+bulletList(points,'hint')+'<div class="actions"><button type="button" class="gold">'+ic('Camera')+ui('拍照','Camera')+'</button><button type="button" class="mint">'+ic('Images')+ui('從相簿選擇','Photo library')+'</button></div>'
- document.body.appendChild(dlg);dlg.onclose=()=>dlg.remove()
- dlg.querySelector('.icon').onclick=()=>dlg.close()
- for(const b of dlg.querySelectorAll('.actions button'))b.onclick=()=>{dlg.close();if(practice){demoInvoice(form);return}choosePhotos(b.classList.contains('gold')?'cam':'album',true)}
- dlg.showModal()
-}
 function fillInvoice(form,raw){
  const x=readInvoiceQR(raw?.qr)||readSlip(raw?.text)
  if(!x)return teach('未讀到發票，請重拍或手動填寫|No receipt detected. Retake or enter manually.|未读到发票，请重拍或手动填写|再撮影するか手入力してください|다시 촬영하거나 직접 입력하세요')
@@ -3190,26 +3205,6 @@ function scanWebPhoto(source){
  picker.onchange=()=>{if(picker.files[0]&&editing===state)importWebReceipt(picker.files[0],form,state)}
  picker.click()
 }
-function receiptCodes(canvas){
- const context=canvas.getContext('2d',{willReadFrequently:true})
- let left='',right=''
- // The two Taiwan invoice codes can be on opposite sides of the same image.
- for(const [x,width] of [[0,canvas.width],[0,Math.ceil(canvas.width*.54)],[Math.floor(canvas.width*.46),Math.ceil(canvas.width*.54)]]){
-   const image=context.getImageData(x,0,width,canvas.height)
-   const decoded=jsQR(image.data,width,canvas.height,{inversionAttempts:'dontInvert'})
-   if(!decoded)continue
-   let code=decoded.data
-   if(decoded.binaryData?.length&&(!code||code.includes('\ufffd'))){
-     const bytes=new Uint8Array(decoded.binaryData)
-     try{code=new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{code=new TextDecoder('big5').decode(bytes)}
-   }
-   if(code.startsWith('**'))right=code.slice(2)
-   else if(readInvoiceQR(code))left=code
-   if(left&&(right||readInvoiceQR(left).items.length))break
- }
- if(!left)return null
- return right&&readInvoiceQR(left+right)?.items.length?left+right:left
-}
 let recognitionScript
 async function receiptText(canvas,job){
  if(!recognitionScript)recognitionScript=new Promise((resolve,reject)=>{
@@ -3246,7 +3241,8 @@ async function importWebReceipt(file,form,state){
    canvas.width=Math.max(1,Math.round(img.width*ratio));canvas.height=Math.max(1,Math.round(img.height*ratio))
    const context=canvas.getContext('2d',{willReadFrequently:true})
    context.fillStyle='white';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(img,0,0,canvas.width,canvas.height)
-   const qr=receiptCodes(canvas)
+   const qr=await photoReceipt(canvas)
+   if(!active())return
    let text=''
    if(!qr){
      photoMessage(teach('辨識文字中，首次需連網下載語言檔…|Reading text. First use needs an internet connection…|首次识别需联网下载语言包…|初回はオンラインで辞書を取得します…|첫 사용 시 인터넷 연결이 필요해요…'),'busy')
@@ -3274,28 +3270,58 @@ const soundKey='price-slider-click:'+new URL('./',location.href).pathname
 try{clickEnabled=localStorage.getItem(soundKey)!=='off'}catch{}
 function soundLabel(){
  return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 5 9H2v6h3l6 5Z"/><path d="'+(clickEnabled?'M15 8q4 4 0 8M18 5q7 7 0 14':'M16 9l6 6m0-6-6 6')+'"/></svg>'+
-   (clickEnabled?ui('按鈕音效 · 開','Button sound · On'):ui('按鈕音效 · 關','Button sound · Off'))
+   '<span class="soundText">'+soundName()+'</span>'
+}
+function soundName(){
+ return clickEnabled?calText('音效 · 開','Sound · On','音效 · 开','効果音 · オン','효과음 · 켬'):calText('音效 · 關','Sound · Off','音效 · 关','効果音 · オフ','효과음 · 끔')
 }
 function soundEntry(){
- return '<button type="button" data-act="clickSound" aria-pressed="'+clickEnabled+'">'+soundLabel()+'</button>'
+ const name=esc(soundName())
+ return '<button type="button" class="soundButton" title="'+name+'" aria-label="'+name+'" data-act="clickSound" aria-pressed="'+clickEnabled+'">'+soundLabel()+'</button>'
 }
 function toggleClickSound(){
  clickEnabled=!clickEnabled
  try{localStorage.setItem(soundKey,clickEnabled?'on':'off')}catch{}
  const b=modal.querySelector('[data-act=clickSound]')
- if(b){b.innerHTML=soundLabel();b.setAttribute('aria-pressed',String(clickEnabled))}
+ if(b){b.innerHTML=soundLabel();b.setAttribute('aria-pressed',String(clickEnabled));b.title=soundName();b.setAttribute('aria-label',soundName());fitLedgerHeader()}
  if(clickEnabled)playButtonSound()
 }
-window.addEventListener('click',e=>{
- const b=e.target.closest?.('button,[role="button"]')
- if(!e.isTrusted||!clickEnabled||!b||b.matches(':disabled,[aria-disabled="true"],[data-act="clickSound"]')||b.closest('[inert]'))return
- playButtonSound()
-},true)
+// One sound per completed tap, including non-interactive content and blank space.
+function bindTapSound(){
+ let tap=null,lastPointer=-Infinity;
+ const toggle=t=>!!t?.closest?.('[data-act=clickSound]');
+ const reset=()=>{tap=null};
+ const opts={capture:true,passive:true};
+ window.addEventListener('pointerdown',e=>{
+   if(!e.isTrusted)return;
+   if(!clickEnabled||!e.isPrimary||e.button!==0||toggle(e.target)||tap){reset();return}
+   tap={id:e.pointerId,x:e.clientX,y:e.clientY,slop:e.pointerType==='mouse'?4:9,time:performance.now(),plot:!!e.target.closest?.('#spendViewport,#pricePlot')};
+ },opts);
+ function moved(e){
+   if(!tap||e.pointerId!==tap.id)return;
+   if(Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>=(tap.plot?4:tap.slop))reset()
+ }
+ window.addEventListener('pointermove',moved,opts);
+ window.addEventListener('pointerup',e=>{
+   if(!e.isTrusted)return;
+   lastPointer=performance.now();moved(e);
+   const play=tap&&tap.id===e.pointerId&&lastPointer-tap.time<600&&!toggle(e.target);
+   reset();if(play&&clickEnabled)playButtonSound()
+ },opts);
+ for(const type of ['pointercancel','contextmenu','dragstart','pagehide'])window.addEventListener(type,reset,opts);
+ window.addEventListener('blur',reset);
+ document.addEventListener('visibilitychange',reset);
+ window.addEventListener('click',e=>{
+   if(!e.isTrusted||!clickEnabled||toggle(e.target)||performance.now()-lastPointer<350)return;
+   if(!e.detail||!window.PointerEvent)playButtonSound()
+ },opts);
+}
+bindTapSound();
 // Truchas Slider Web App, assets/slide-click-phone-v122.js.
 // Share its renderer and playback. Price Slider controls button targeting and mute.
-const playButtonSound=(()=>{
+const {playButtonSound,playSwipeSound}=(()=>{
   const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return ()=>{};
+  if (!Audio) return {playButtonSound(){},playSwipeSound(){}};
   const tapSlop = {mouse:5,touch:12,pen:8};
   const duration = .095, volume = .55 * .5 ** 1.25;
   const active = new Map(), voices = new Set();
@@ -3315,7 +3341,34 @@ const playButtonSound=(()=>{
     for (let i = 0; i < out.length; i++) out[i] *= scale;
     return out;
   }
-  async function play() {
+  // The two approved PCM masters are 105 ms mono WAV files. Keep their native
+  // rate and levels; the synthetic tap's gain applies only to the tap voice.
+  const clips={
+    left:'Truchas_Slider_A_Swipe_Left.wav',
+    right:'Truchas_Slider_A_Swipe_Right.wav'
+  };
+  const samples=new Map();
+  function loadSwipe(direction){
+    if(!samples.has(direction)){
+      const ready=fetch(clips[direction],{credentials:'same-origin',redirect:'error'}).then(async res=>{
+        if(!res.ok)throw Error('Unavailable swipe sound');
+        const bytes=await res.arrayBuffer(),header=new DataView(bytes);
+        if(bytes.byteLength!==10124||header.getUint32(0)!==0x52494646||header.getUint32(8)!==0x57415645||
+           header.getUint16(20,true)!==1||header.getUint16(22,true)!==1||header.getUint32(24,true)!==48000||
+           header.getUint16(34,true)!==16||header.getUint32(36)!==0x64617461||header.getUint32(40,true)!==10080)
+          throw Error('Unexpected swipe format');
+        const pcm=new Float32Array(5040);
+        for(let i=0;i<pcm.length;i++)pcm[i]=header.getInt16(44+i*2,true)/32768;
+        return {pcm};
+      }).catch(()=>{samples.delete(direction);return null});
+      samples.set(direction,ready);
+    }
+    return samples.get(direction);
+  }
+  for(const direction of Object.keys(clips))loadSwipe(direction);
+  async function play(direction){
+    if(!clickEnabled)return;
+    const started=performance.now(),swiping=direction==='left'||direction==='right';
     try {
       if (!context) {
         context = new Audio();
@@ -3324,11 +3377,23 @@ const playButtonSound=(()=>{
         output.connect(context.destination);
       }
       if (context.state !== "running") await context.resume();
-      if (context.state !== "running") return;
-      if (!sample) {
-        const pcm = render(context.sampleRate);
-        sample = context.createBuffer(1,pcm.length,context.sampleRate);
-        sample.getChannelData(0).set(pcm);
+      if (context.state !== "running" || !clickEnabled) return;
+      let sound;
+      if(swiping){
+        const clip=await loadSwipe(direction);
+        if(!clip||!clickEnabled||document.hidden||performance.now()-started>450)return;
+        if(!clip.buffer){
+          clip.buffer=context.createBuffer(1,clip.pcm.length,48000);
+          clip.buffer.getChannelData(0).set(clip.pcm);
+        }
+        sound=clip.buffer;
+      }else{
+        if (!sample) {
+          const pcm = render(context.sampleRate);
+          sample = context.createBuffer(1,pcm.length,context.sampleRate);
+          sample.getChannelData(0).set(pcm);
+        }
+        sound=sample;
       }
       if (voices.size >= 4) {
         const oldest = voices.values().next().value;
@@ -3336,17 +3401,17 @@ const playButtonSound=(()=>{
         oldest.stop();
       }
       const voice = context.createBufferSource();
-      voice.buffer = sample;
-      voice.connect(output);
+      voice.buffer = sound;
+      voice.connect(swiping?context.destination:output);
       voices.add(voice);
       voice.onended = () => { voices.delete(voice); voice.disconnect(); };
       voice.start();
     } catch {}
   }
-  return play;
+  return {playButtonSound:()=>play(),playSwipeSound:direction=>play(direction)};
 })();
 
-const pwaRelease='1.0.0'
+const pwaRelease='1.0.3'
 
 // Keep the date filter and budget independent of the inspection window.
 function bindSpendingGestures(){
@@ -3454,10 +3519,10 @@ function bindSpendingGestures(){
      const m=model(el);
      m.x=m.fullX;m.y=m.fullY;schedule(m);return
    }
-   const id=e.target.closest('.bandHit')?.dataset.id;
+   const hit=e.target.closest('[data-act=spendGroup]'),id=hit?.dataset.id,purchase=hit?.dataset.purchase;
    pending={el,x,y,time:now,timer:setTimeout(()=>{
      pending=null;
-     if(id&&el.isConnected&&!modal.open&&tab===2)showSpending(id)
+     if(id&&el.contains(hit)&&el.isConnected&&!modal.open&&tab===2)showSpending(id,purchase)
    },350)}
  },true)
 }

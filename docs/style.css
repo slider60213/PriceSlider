@@ -1001,8 +1001,28 @@ input,select,textarea{font-size:max(16px,1em)}
 .spendPanel .debtEdge{stroke:#ac5147}
 @media(max-width:350px){.accountTotals strong{font-size:1rem}.accountTotals>div+div{padding-left:9px}}
 
-.feedbackFooter{display:flex;justify-content:flex-end;margin-top:16px}
-.feedbackFooter .feedbackButton{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:13px;background:var(--mint);color:var(--pine);font:inherit;font-weight:650;text-decoration:none;line-height:1.3;cursor:pointer}
-.feedbackFooter .feedbackButton:active{filter:brightness(.96)}
-.feedbackFooter .feedbackButton:focus-visible{outline:2px solid var(--pine);outline-offset:3px}
-.feedbackFooter .feedbackButton:disabled{opacity:.5;cursor:default}
+.ledgerMenu .dlgtitle{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ledgerMenu .dlgtitle h2{font-size:clamp(1.1rem,5.3vw,1.35rem);white-space:nowrap;line-height:1.3}
+.ledgerMenu .dlgtitle>.icon{width:44px;min-height:44px;flex:none}
+.ledgerActions{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-inline-start:auto}
+.ledgerActions .feedbackButton,.ledgerActions .soundButton{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:13px;background:var(--mint);color:var(--pine);font:inherit;font-weight:650;text-decoration:none;line-height:1.3;cursor:pointer;white-space:nowrap}
+.ledgerActions .soundButton{min-width:46px}
+.ledgerActions .soundButton[aria-pressed="false"]{background:var(--mist,#eff2ed);color:var(--steel)}
+.ledgerActions :is(a,button):active{filter:brightness(.96)}
+.ledgerActions :is(a,button):focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+.ledgerActions button:disabled{opacity:.5;cursor:default}
+.ledgerMenu .dlgtitle.isCompact .soundText{display:none}
+.ledgerMenu .dlgtitle.isCompact .ledgerActions>*{font-size:.93rem;padding-inline:9px}
+.ledgerMenu .dlgtitle.isStacked{display:grid;grid-template-columns:1fr auto}
+.ledgerMenu .dlgtitle.isStacked .ledgerActions{grid-area:2/1/3/3;justify-self:end}
+.ledgerMenu .dlgtitle.isStacked>.icon{grid-area:1/2}
+.ledgerMenu .dlgtitle.isStacked .soundText{display:inline}
+.ledgerMenu .dlgtitle.isNarrow .soundText{display:none}
+.spendingPlot :is(.receiptDivider,.spentEdge,.budgetLimit,.tickDate,.balanceColumn line){pointer-events:none}
+.spendingPlot .purchaseHit{cursor:pointer;pointer-events:visiblePainted}
+.spendingPlot .purchaseHit:active{filter:brightness(.92)}
+.spendingPlot .purchaseHit:focus-visible{stroke:var(--pine);stroke-width:2.5;outline:none}
+.spendChipRow{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:14px;padding:3px 0}
+.spendChipRow button{display:inline-flex;align-items:center;justify-content:center;padding:6px;min-width:40px;min-height:42px}
+.spendChipRow span{padding:3px 7px;border-radius:5px;font-weight:700}
+

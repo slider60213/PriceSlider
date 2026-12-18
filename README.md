@@ -2,18 +2,30 @@
 
 用照片記下商品價格，對照不同商店的售價，也能掌握每天的支出與預算。
 
-**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　Android / PWA 1.0.0 · 待使用者自行發布
+**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　Android / PWA 1.0.3 · 待使用者自行發布
 
 <p align="center">
-  <strong>Price Slider 1.0.0 · PWA / Android</strong><br>
-  <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 1.0.0 首頁、收支狀況與商品比價介面；個人消費資料已遮蔽"></a>
+  <strong>Price Slider 1.0.3 · PWA / Android</strong><br>
+  <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 1.0.3 首頁、收支狀況與商品比價介面。個人消費資料已遮蔽"></a>
 </p>
 
-封面以提供的手機截圖合成，遮蔽消費明細、日期、金額及識別資訊，僅供介面展示。原圖未納入儲存庫。[GitHub social preview（1280 × 640）](assets/price-slider-social-preview.png) 可另行設定；本次未變更任何線上設定。
+封面以提供的手機截圖合成，遮蔽消費明細、日期、金額及識別資訊，僅供介面展示。原圖未納入儲存庫。[GitHub social preview（1280 × 640）](assets/price-slider-social-preview.png) 可另行設定。本次未變更任何線上設定。
 
-此版本承接 0.8.11 的功能：記帳的日期和錢袋按鈕與首頁一致。點一下長條查看明細，雙指水平、垂直或斜向縮放，單指拖曳平移，連點兩下還原。淺綠色為一般支出，零以下淺紅色為超支。
+## 1.0.3 更新
 
-1.0.0 對齊 Android 與 PWA 版本，延續照片取消修正、Logo02 及五語「意見回饋」。新增不打斷編輯的更新偵測與引導：PWA 在「⋯」內點「立即更新」完成更新，Android 到正式 GitHub Release 下載同版本 ARM64 APK。更新說明也能在使用教學的 Manual 搜尋「檢查更新」。回饋表單可匿名開啟，通知與回執由表單端處理；App 不會把返回表單當成送出成功，也不會自動傳送帳本或照片。詳見 [版本說明](RELEASE-NOTES.md)、[驗證紀錄](VERIFICATION.md) 與 [發布規則](PUBLISHING.md)。
+在「記帳、首頁、比價」三頁之間，往左滑到下一頁，往右滑回上一頁。滑動成功換頁後，才會播放一次該方向的 105 毫秒音效。圖表拖曳或縮放、上下捲動、到達邊界和取消手勢都不會播放翻頁聲。點「⋯」右上角的喇叭可一併關閉輕點與翻頁聲。
+
+## 既有功能
+
+- 點「⋯」後，音效和意見回饋都在「我的帳本」右上角。輕點空白處、文字、圖表或按鈕都會播放音效。拖曳和縮放時保持安靜。
+- 在「記帳 → 預算與支出」點一個色塊，只看那一筆消費。點下方日期，查看當天所有消費及合計。若一筆消費跨過預算線，點綠色或紅色部分都能看完整的一筆。
+- 即時掃描改用本機雙讀碼器，支援 1× 和 2×。裝置提供連續對焦或補光功能時即可使用。
+
+在「新增紀錄」點掃描圖示，選「即時掃描 QR Code」。將同一張臺灣電子發票的左右碼一起或分次對準鏡頭。讀到完整明細後相機會停止，點「帶入已辨識資料」，核對品項和金額再儲存。若 QR Code 缺少完整明細或金額不符，可只帶入總額，手動補齊商品。
+
+點「⋯ → 意見回饋」可免登入填寫，亦可貼上圖片或影片連結。若要直接附檔，從表單點「直接上傳圖片或影片」，登入 Google 後可上傳一個檔案，最多 10 MB。送出後可查看[公開處理進度](https://docs.google.com/spreadsheets/d/1Cwd9mfPf9eJpkGkkcF4ymp9dy9RX-2jRvg1zFhSg9i0/view)。原文與檔案不公開。
+
+[版本說明](RELEASE-NOTES.md) · [驗證紀錄](VERIFICATION.md) · [發布規則](PUBLISHING.md)
 
 ## 在 iPhone 上開始使用
 
@@ -26,7 +38,7 @@
 - **首頁**　按「＋」新增一筆紀錄。到同一家店買多樣商品時，按幣別左邊的「＋」加一列。只有勾選「已購買」才計入支出。
 - **記帳**　可查看本日、本週（週一至週日）、本月或自訂期間。灰色錢袋代表尚未為選取的日期設定預算，金色代表已設定。點錢袋編輯，按 ✓ 儲存。長按預算清單中的項目可選擇刪除。
 - **比價**　同一筆消費的商品會分開列出，店名與附註共用。點單項看價格歷史，或勾選多項一起比較。點兩下圖表可重設縮放。
-- **發票**　新增紀錄時，點相機與相簿中間的掃描鍵。電子發票請拍入左右兩個 QR Code，直式發票請拍清楚日期和總計。先核對辨識結果再儲存。文字辨識首次使用需連網下載繁中及英文模型。
+- **發票**　新增紀錄時，點相機與相簿中間的掃描鍵。首次使用即時掃描時需允許相機。也能從相簿選取照片，或拍攝紙本發票，請拍清楚日期和總計。先核對辨識結果再儲存。文字辨識首次使用需連網下載繁中及英文模型。
 - **地點**　可以手動輸入或貼上含店名及地址的完整 Google 地圖或 Apple 地圖網址。短網址若無法辨識，請在瀏覽器開啟後複製完整網址。
 
 ## 帳本與備份
@@ -38,14 +50,14 @@
 
 ## 開發與部署
 
-GitHub Pages 的來源為 `main` 分支的 `/docs`。更新時保留相同的網址與路徑。網站檔案位於 [docs](docs/)，圖示與 QR、文字辨識相關授權請見 [Lucide](docs/lucide-license.txt)、[QR Code](docs/qr-license.txt) 和 [發票辨識元件](docs/receipt-credits.txt)。
+GitHub Pages 的來源為 `main` 分支的 `/docs`。更新時保留相同的網址與路徑。網站檔案位於 [docs](docs/)，圖示與 QR、文字辨識相關授權請見 [Lucide](docs/lucide-license.txt)、[QR Code](docs/qr-license.txt) 、[ZXing 讀碼器](docs/zxing-license.txt) 和 [發票辨識元件](docs/receipt-credits.txt)。
 
-解壓縮後可在儲存庫根目錄執行 `python -m http.server 8080`，用瀏覽器開啟 `http://localhost:8080/docs/` 預覽。請透過 HTTP 開啟，離線功能需要 localhost 或 HTTPS。預覽使用獨立網址，不會顯示原網站的帳本；正式更新請保留原本的 `PriceSlider/` 路徑，勿清除網站資料。
+解壓縮後可在儲存庫根目錄執行 `python -m http.server 8080`，用瀏覽器開啟 `http://localhost:8080/docs/` 預覽。請透過 HTTP 開啟，離線功能需要 localhost 或 HTTPS。預覽使用獨立網址，不會顯示原網站的帳本。正式更新請保留原本的 `PriceSlider/` 路徑，勿清除網站資料。
 
-此 ZIP 包含完整網頁原始碼、離線與 OCR 資產、README 和封面，未包含 `.git` 歷史、個人帳本或建置環境。Android 原生 App 不在原有 repo 結構內；**Android 1.0.0 照片、回饋與更新偵測版** 為獨立交付，並保留 0.5.45 的小工具語言修正，本包沒有 APK、簽章或金鑰。詳見 [版本說明](RELEASE-NOTES.md)。
+此 ZIP 包含完整網頁原始碼、離線與 OCR 資產、README 和封面，未包含 `.git` 歷史、個人帳本或建置環境。Android 原生 App 不在原有 repo 結構內。**Android 1.0.3 即時掃描版** 為獨立交付，並保留 0.5.45 的小工具語言修正，本包沒有 APK、簽章或金鑰。詳見 [版本說明](RELEASE-NOTES.md)。
 
-按鈕音效可在「⋯」選單關閉。
+在「⋯」右上角點喇叭可切換音效，設定保存在本機。
 
 ## 更新方式
 
-PWA 會在啟動、回到前景或重新連線時檢查，正常檢查間隔至少五分鐘。新版提示會等編輯結束才出現，同一版本不反覆提示。也可進「⋯ → 檢查更新」。先儲存編輯，再點「立即更新」；若 iPhone 主畫面版仍顯示舊版，儲存後從 App 切換器關閉，再開啟原圖示確認版本。保留原 App、圖示與網站資料。
+PWA 會在啟動、回到前景或重新連線時檢查，正常檢查間隔至少五分鐘。新版提示會等編輯結束才出現，同一版本不反覆提示。也可進「⋯ → 檢查更新」。先儲存編輯，再點「立即更新」。若 iPhone 主畫面版仍顯示舊版，儲存後從 App 切換器關閉，再開啟原圖示確認版本。保留原 App、圖示與網站資料。
