@@ -1,6 +1,6 @@
 'use strict';
 const prefix='ps-mobile:'+self.registration.scope+':';
-const RELEASE='1.0.5';
+const RELEASE='1.0.8';
 const CACHE=prefix+'release-'+RELEASE;
 self.addEventListener('message',event=>{
  if(event.data?.action==='version')event.ports[0]?.postMessage(RELEASE);
@@ -31,6 +31,27 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    }
    await cache.put(url,res)
  }));
+ // Retain already downloaded dictionaries only when their bytes match this build.
+ const modelHashes={
+  "tesseract.min.js": "9cec85064f44a9c860cc1a706723564c2c42f29036af7834e4f8a3aaff24ed4d",
+  "worker.min.js": "d016bf3385fbf17661285540175ffaefbac124f980d76b0bfd85b267125e6012",
+  "tesseract-core-lstm.wasm.js": "2b7d29aefe91c8fb8c6ab3e68e4d1a95cfdf21a7ac0a13ac8b1c5d48f4cb73b6",
+  "chi_tra.traineddata.gz": "11fe2610dab05d8a880d02f193ce70203f4c4bbe061b987d5529a2c038a22743",
+  "eng.traineddata.gz": "45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91"
+};
+ const current=cache
+ for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==CACHE){
+   const prior=await caches.open(key)
+   for(const [name,expected] of Object.entries(modelHashes)){
+     try{
+       const url=path('ocr/'+name),response=await prior.match(url)
+       if(!response||await current.match(url))continue
+       const body=await response.arrayBuffer(),digest=await crypto.subtle.digest('SHA-256',body)
+       if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')===expected)await current.put(url,new Response(body,{headers:{'Content-Type':response.headers.get('Content-Type')||'application/octet-stream'}}))
+     }catch{/* Missing OCR data is optional. The QR reader stays offline-capable. */}
+   }
+
+ }
  // 0.8.6 has no update control. Subsequent versions wait for consent or all windows to close.
  const previous=(await caches.keys()).some(k=>k.startsWith(prefix+'release-')&&k!==CACHE);
  if(!previous)await self.skipWaiting()
