@@ -12,12 +12,86 @@ const empty=()=>({format:'price-day-1',records:[],budgets:{}});
 function notice(t){if(practice)return;let el=modal.open?modal.querySelector('.dialogmsg')||modal.appendChild(document.createElement('div')):$('#toast');if(modal.open){el.className='dialogmsg';el.setAttribute('role','alert')}el.textContent=t;el.classList.add('up');clearTimeout(timer);timer=setTimeout(()=>el.classList.remove('up'),3100)}
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('price-slider-v1:'+priceScope,1);r.onupgradeneeded=()=>r.result.createObjectStore('books');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function load(k){return new Promise((ok,no)=>{let r=db.transaction('books').objectStore('books').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-function persist(v){if(practice)throw Error('Practice is memory-only');return new Promise((ok,no)=>{let tx=db.transaction('books','readwrite'),s=tx.objectStore('books');s.put(v,'user');tx.oncomplete=()=>ok();tx.onabort=tx.onerror=()=>no(tx.error)})}
-async function commit(v){if(practice){data=v;return true}try{await persist(v);data=v;return true}catch{notice(ui('儲存失敗，請檢查可用空間或瀏覽器權限','Could not save. Check storage and browser permissions.'));return false}}
+// Keep the original books/user value and backup format. A separate token
+// identifies wholesale restores, even if the imported book has identical data.
+let bookGeneration=''
+function sameBook(a,b){
+ if(a===b)return true
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false
+ const keys=Object.keys(a),other=Object.keys(b)
+ return keys.length===other.length&&keys.every((k,i)=>k===other[i]&&sameBook(a[k],b[k]))
+}
+const bookConflict=()=>{throw Error('book-conflict')}
+function bookTransaction(change){
+ if(practice)throw Error('Practice is memory-only')
+ return new Promise((resolve,reject)=>{
+   const tx=db.transaction('books','readwrite'),store=tx.objectStore('books')
+   const token=store.get('user:replacement'),read=store.get('user')
+   let result,error
+   tx.oncomplete=()=>resolve(result)
+   tx.onabort=()=>reject(error||tx.error)
+   // Requests on this store execute in order. No await or notification
+   // between reading the latest value, checking it and queueing the write.
+   read.onsuccess=()=>{
+     try{
+       const previous=read.result,generation=token.result||''
+       result=change(previous,generation)
+       if(previous!==result.book)store.put(result.book,'user')
+       if(generation!==result.generation)store.put(result.generation,'user:replacement')
+     }catch(e){error=e;tx.abort()}
+   }
+ })
+}
+function persist(next,mode){
+ const base=data,expected=bookGeneration
+ return bookTransaction((current,generation)=>{
+   if(!current||generation!==expected)bookConflict()
+   if(mode==='append'||mode==='widget'){
+     // Only rows assembled for a NEW purchase are allowed to merge.
+     // Never bring back stale records, deleted items or old budgets.
+     const count=next.records.length-base.records.length
+     if(count<1||!sameBook(next.records.slice(count),base.records))bookConflict()
+     if(pendingBudget?.size&&(!sameBook(base.budgets,current.budgets)||!sameBook(base.budgetCurrencies,current.budgetCurrencies)))bookConflict()
+     const incoming=next.records.slice(0,count)
+     if(mode==='widget'&&count===1&&current.records.some(r=>sameBook(r,incoming[0])))return {book:current,generation}
+     const ids=new Set(current.records.map(r=>r.id)),groups=new Set(current.records.map(r=>r.receipt).filter(Boolean))
+     if(incoming.some(r=>ids.has(r.id)||(r.receipt&&groups.has(r.receipt))))bookConflict()
+     const book={...current,records:[...incoming,...current.records]}
+     if(!validBackup(book))bookConflict()
+     return {book,generation}
+   }
+   // Edits, deletes, budget operations and complete replacements all fail
+   // closed on a stale snapshot, including a changed line in a receipt.
+   if(!sameBook(current,base))bookConflict()
+   return {book:next,generation:mode==='replace'?uid():generation}
+ })
+}
+function showBookConflict(){
+ const msg=teach('另一個分頁已變更帳本，本次未儲存。請先保留輸入內容，再重新載入。|Another tab changed this ledger. Not saved. Copy your input before reloading.|另一个标签页已更改账本，本次未保存。请先保留输入内容，再重新加载。|別のタブで帳簿が変更されました。保存できません。入力を控えてから再読み込みしてください。|다른 탭에서 장부가 변경되어 저장하지 못했습니다. 입력을 복사한 다음 새로고침하세요.')
+ const form=modal.open&&modal.querySelector('#entry')
+ if(!form){notice(msg);return}
+ let warning=form.querySelector('.bookConflict')
+ if(!warning){
+   warning=document.createElement('div');warning.className='bookConflict';warning.setAttribute('role','alert')
+   form.querySelector('.actions').before(warning)
+ }
+ warning.textContent=msg
+}
+async function commit(v,mode='change'){
+ if(practice){data=v;return true}
+ try{
+   const saved=await persist(v,mode)
+   data=saved.book;bookGeneration=saved.generation;return true
+ }catch(e){
+   if(e?.message==='book-conflict')showBookConflict()
+   else notice(ui('儲存失敗，請檢查可用空間或瀏覽器權限','Could not save. Check storage and browser permissions.'))
+   return false
+ }
+}
 function jpeg(src,max=1100){return new Promise((ok,no)=>{let img=new Image();img.onerror=no;img.onload=()=>{try{let ratio=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.81))}catch(err){no(err)}};img.src=src})}
 async function resetBook(){
- const old=await load('user')||empty(),book=withPriceHistory(old);
- if(old!==book)await persist(book);
+ const {book,generation}=await bookTransaction((old,generation)=>({book:withPriceHistory(old||empty()),generation}))
+ bookGeneration=generation;
  pendingBudget=null;data=book;tab=0;filter=0;term=['','',''];date=today();homeEnd=date;month=date.slice(0,7);detail=null;selected.clear();preset='week';range=period('week');closeBox();render()
 }
 function closeBox(){endPhotoJob();modal.close();modal.innerHTML='';editing=null}
@@ -41,16 +115,17 @@ function fitLedgerHeader(){
 }
 window.addEventListener('resize',()=>{if(modal.open&&modal.classList.contains('ledgerMenu'))fitLedgerHeader()});
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.8 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.12 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
  lessonMenuButton()+installEntry()+checkEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'),'ledgerMenu',ledgerHeader());fitLedgerHeader()}
 function pageTitle(){
  const title=detail?(detail.length===1?ui('單品歷史','Price history'):ui('多商品比價','Compare prices')):[ui('商品紀錄','Items'),ui('商品比價','Compare prices'),ui('收支狀況','Budget overview')][tab];
- return '<div class="bar title"><h1>'+title+'</h1>'+(detail?button('back',ic('ArrowLeft',18)+ui('返回','Back'),'muted'):tab===0?sortTools('home')+button('new',ic('Plus',26),'gold addRecord','',ui('新增紀錄','New entry')):'')+'</div>';
+ return '<div class="bar title"><h1>'+title+'</h1>'+(detail?(tab===1&&detail.length>1?'':button('back',ic('ArrowLeft',18)+ui('返回','Back'),'muted')):tab===0?sortTools('home')+button('new',ic('Plus',26),'gold addRecord','',ui('新增紀錄','New entry')):'')+'</div>';
 }
 function render(top=true){
  if(tab!==1){if(filter){filter=0;selected.clear()}}
  const pages=[ui('首頁','Home'),ui('比價','Compare'),ui('記帳','Budget')];head.innerHTML='<div class="headwrap">'+ib('preferences','GlobePS',ui('語言與幣別','Language & currency'),'','globePS')+ui('<button type="button" class="brand" data-act="profiles" aria-label="Price Slider 開發者連結" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>','<button type="button" class="brand" data-act="profiles" aria-label="Price Slider Developer links" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>')+tabOrder.map(i=>button('tab',ic(['House','ChartNoAxesCombined','Wallet'][i])+pages[i],tab===i?'active':'',i)).join('')+'</nav><div class="tools">'+ib('menu','Ellipsis',ui('帳本選單','Ledger menu'))+'</div></div>';
+ markUpdate();
  app.innerHTML=(tab===0&&!detail?'':pageTitle())+
  (!detail&&tab===1?searchBox()+compareFilters():'')+
  '<div id="body"></div>';
@@ -114,13 +189,32 @@ function actions(id){let r=data.records.find(x=>x.id===id);if(!r)return;
  box(ui('商品操作','Item actions'),'<div class="book">'+(photoOwner(r).photo?rowPhotos(r):thumbnail(r))+'<div class="grow"><b>'+esc(r.name)+'</b><small>'+datestr(r)+' · '+recordCash(r,r.qty)+'</small></div></div><div class="menu">'+button('edit',ic('Pencil')+ui('編輯紀錄','Edit entry'),'',id)+button('again',ic('Copy')+ui('再記一筆','Add similar'),'',id)+button('askDelete',ic('Trash2')+(r.receipt?merchantText('deleteLine'):ui('刪除紀錄','Delete entry')),'bad',id)+'</div>')}
 function askDelete(id){let r=data.records.find(v=>v.id===id);confirmBox(r.receipt?merchantText('deleteLine')+'？':ui('刪除這筆紀錄？','Delete this entry?'),esc(r.name)+' · '+datestr(r)+'<br>'+esc(r.shop)+' '+recordCash(r,r.qty)+'<br><br>'+(r.bought?ui('刪除後，當日支出為 ','New daily total ')+money(ledger(data.records.filter(v=>v.id!==id),r.at.slice(0,10),r.at.slice(0,10)).spent)+ui('。','. '):ui('這筆紀錄未計入支出。','This entry does not count as spending. '))+ui('其他紀錄會保留。','Other entries will stay.'),'delete',ui('確認刪除','Delete'),id)}
 
-function field(label,n,v,ph,attrs=''){return '<label class="field">'+label+'<input name="'+n+'" value="'+esc(v)+'" placeholder="'+esc(ph)+'" '+attrs+'></label>'}
+function field(label,n,v,ph,attrs=''){return '<label class="field"><span class="entryCaption">'+label+'</span><input name="'+n+'" value="'+esc(v)+'" placeholder="'+esc(ph)+'" '+attrs+'></label>'}
+// The viewport can shrink or be panned by a software keyboard independently
+// of layout height. Only the details scroll. Keep both dialog actions reachable.
+function fitEntryViewport(){
+ const pane=modal.querySelector('#entry .entryScroll')
+ if(!modal.open||!pane)return
+ const v=window.visualViewport
+ const h=v?.height||innerHeight,top=v?.offsetTop||0
+ modal.style.setProperty('--entryH',h+'px')
+ modal.style.setProperty('--entryBottom',Math.max(0,innerHeight-h-top)+'px')
+ modal.classList.toggle('shortEntry',h<450)
+ const el=document.activeElement
+ if(pane.contains(el)&&el.matches('input,select')){
+   const field=el.getBoundingClientRect(),box=pane.getBoundingClientRect()
+   if(field.top<box.top+4)pane.scrollTop+=field.top-box.top-4
+   else if(field.bottom>box.bottom-4)pane.scrollTop+=field.bottom-box.bottom+4
+ }
+}
+for(const target of [window,window.visualViewport])target?.addEventListener('resize',fitEntryViewport)
+window.visualViewport?.addEventListener('scroll',fitEntryViewport)
 function editor(id,copy=false){
  const chosen=data.records.find(x=>x.id===id),original=chosen&&!copy?receiptOf(chosen):[],r=original[0]||chosen,newDay=tab===0&&!inHome(today())?homeEnd:today(),a=(!copy&&r?.at)||newDay+now().slice(10);
  const val=copy?{...r,qty:1,bought:false,note:''}:r||{name:term[tab].trim().slice(0,80),price:null,spec:'',shop:'',place:'',note:'',qty:1,bought:false,photo:''};
  editing={id:copy?'':id,photos:pictures(val),busy:false};
 
- box((r&&!copy?ui('編輯紀錄','Edit entry'):ui('新增紀錄','New entry')),'<form id="entry" autocomplete="off">'+
+ box((r&&!copy?ui('編輯紀錄','Edit entry'):ui('新增紀錄','New entry')),'<form id="entry" autocomplete="off"><div class="entryScroll">'+
  '<div class="media"><div id="preview"></div><div class="mediaControls">'+
  '<label class="stamp">'+ic('CalendarDays',18)+ui('<input aria-label="日期" type="date" name="date" min="1000-01-01" max="9999-12-31" required value="','<input aria-label="Date" type="date" name="date" min="1000-01-01" max="9999-12-31" required value="')+a.slice(0,10)+'"></label>'+entryClock24(a.slice(11))+'</div></div>'+
  '<input type="file" id="cam" hidden accept="image/*" capture="environment"><input type="file" id="album" multiple hidden accept="image/*"><div id="meta" role="status" aria-live="polite"></div>'+
@@ -130,13 +224,13 @@ function editor(id,copy=false){
  ratePanel()+field(ui('商店','Store'),'shop',val.shop,ui('例：全聯中壢店','e.g. Market'),'maxlength="80"')+locationField(val)+'</div>'+
  field(ui('附註','Notes'),'note',val.note,ui('例：第二瓶同價','e.g. Two for one'),'maxlength="1000"')+
  '<div class="bar cost"><label class="boughtTick"><input type="checkbox" name="bought" '+(val.bought?'checked':'')+ui('> 已購買</label><strong id="cost"></strong></div>','> Bought</label><strong id="cost"></strong></div>')+
- '<div class="actions">'+(r&&!copy?ib(r.receipt?'askReceipt':'askDelete','Trash2',r.receipt?merchantText('deleteAll'):ui('刪除紀錄','Delete entry'),id,'bad'):button('close',ui('取消','Cancel'),'muted'))+'<button type="submit" class="save">'+(r&&!copy?ui('儲存變更','Save changes'):ui('儲存紀錄','Save entry'))+'</button></div></form>','entry');
- let form=$('#entry'),f=form.elements;form.manualTime=!!(!copy&&r&&f.time.value);bindClock24(form);bindEntryCalendar(form);preview();bindBasket(form,original,chosen);const amountForRecord=attachFx(form,val,copy);setupSuggestions(form);bindLocation(form,val);
+ '</div><div class="actions">'+(r&&!copy?ib(r.receipt?'askReceipt':'askDelete','Trash2',r.receipt?merchantText('deleteAll'):ui('刪除紀錄','Delete entry'),id,'bad'):button('close',ui('取消','Cancel'),'muted'))+'<button type="submit" class="save">'+(r&&!copy?ui('儲存變更','Save changes'):ui('儲存紀錄','Save entry'))+'</button></div></form>','entry');
+ let form=$('#entry'),f=form.elements;fitEntryViewport();form.manualTime=!!(!copy&&r&&f.time.value);bindClock24(form);bindEntryCalendar(form);preview();bindBasket(form,original,chosen);const amountForRecord=attachFx(form,val,copy);setupSuggestions(form);bindLocation(form,val);
 
  form.onsubmit=async e=>{e.preventDefault();if(!editing||editing.busy)return;
  const purchase=assemblePurchase(form,original,amountForRecord);if(!purchase)return;const {rec,v}=purchase;
  if(!validBackup(v))return notice(ui('請檢查日期、時間、數量和金額','Check the date, time, quantity and amount'));
- form.querySelector('.save').disabled=true;if(await commit(v)){closeBox();selected.clear();if(tab===0&&r&&!copy&&!inHome(r.at.slice(0,10))){update();notice(ui('已儲存變更','Changes saved'));return}if(tab===0){const savedDay=rec.at.slice(0,10);if(!inHome(savedDay)){date=homeEnd=savedDay;month=date.slice(0,7);syncAccount(date,homeEnd)}filter=0;term[0]=''}else if(tab===1){term[1]=v.records.find(x=>x.id===chosen?.id)?.name||rec.name;detail=null}render();notice(ui('已儲存至我的帳本','Entry saved'))}else form.querySelector('.save').disabled=false};
+ form.querySelector('.save').disabled=true;if(await commit(v,original.length?'change':'append')){closeBox();selected.clear();if(tab===0&&r&&!copy&&!inHome(r.at.slice(0,10))){update();notice(ui('已儲存變更','Changes saved'));return}if(tab===0){const savedDay=rec.at.slice(0,10);if(!inHome(savedDay)){date=homeEnd=savedDay;month=date.slice(0,7);syncAccount(date,homeEnd)}filter=0;term[0]=''}else if(tab===1){term[1]=v.records.find(x=>x.id===chosen?.id)?.name||rec.name;detail=null}render();notice(ui('已儲存至我的帳本','Entry saved'))}else form.querySelector('.save').disabled=false};
  $('#cam').onchange=$('#album').onchange=e=>appendPhotos(e,form);
 }
 // Keep the first image in the original field for old backups and web compatibility.
@@ -220,7 +314,7 @@ async function appendPhotos(event,form){
      }catch{failed++}finally{if(src)URL.revokeObjectURL(src)}
    }
    if(editing===state)photoMessage(ui('已加入 ','Added ')+added+ui(' 張，共 ',' photos, ')+state.photos.length+ui(' 張',' total')+(info.length?ui(' · 已帶入',' · Included ')+info.join(ui('和',' and ')):'')+(failed?' · '+failed+ui(' 張無法讀取，請改用 JPG 或 PNG',' unreadable. Use JPG or PNG'):''),failed?'error':'success')
- }finally{if(editing===state){endPhotoJob();form.querySelector('.save').disabled=false;preview();modal.scrollTop=0}}
+ }finally{if(editing===state){endPhotoJob();form.querySelector('.save').disabled=false;preview();form.querySelector('.entryScroll').scrollTop=0}}
 }
 let photoViewer=null;
 function browsePhotos(id,startIndex=0){
@@ -861,7 +955,9 @@ function account(){
 }
 
 async function saveFile(){
- const name='PriceSlider-'+today()+'.json',file=new File([JSON.stringify(data)],name,{type:'application/json'});
+ let saved
+ try{saved=practice?data:await load('user')}catch{return notice(ui('無法匯出，請稍後再試。','Export failed. Try again.'))}
+ const name='PriceSlider-'+today()+'.json',file=new File([JSON.stringify(saved)],name,{type:'application/json'});
  if(isAppleMobile()&&navigator.canShare?.({files:[file]})){
    try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
  }
@@ -900,6 +996,7 @@ document.addEventListener('click',async e=>{
  case 'feedback':openFeedback();break;
  case 'clickSound':toggleClickSound();break;
  case 'checkVersion':await checkVersion(b);break;
+ case 'logoUpdate':await applyUpdate(true);break;
  case 'installGuide':closeBox();openInstallGuide(false);break;case 'learn':lessonMenu();break;case 'manual':lessonManual();break;case 'exercise':startPractice(+id);break;
  case 'profiles':profilesBox();break;
  case 'openProfile':followProfile(e,b);break;
@@ -909,7 +1006,7 @@ document.addEventListener('click',async e=>{
 
  case 'export':saveFile();break;
  case 'import':$('#restore').click();break;
- case 'restore':if(backup&&await commit(backup)){backup=null;await resetBook();notice(ui('已還原帳本','Backup restored'))}break;
+ case 'restore':if(backup&&await commit(backup,'replace')){backup=null;await resetBook();notice(ui('已還原帳本','Backup restored'))}break;
  case 'new':editor('');break;
  case 'receiptOpen':{const card=b.closest('.purchase'),panel=card.querySelector('.purchaseDetails');panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));break}
 case 'receiptActions':wholeActions(id);break;
@@ -1584,13 +1681,13 @@ function setupSuggestions(form,line=null,suffix='') {
  }
  function fit(){
    if(!active || !modal.open || !form.isConnected)return;
-   const frame=modal.getBoundingClientRect();
+   const pane=form.querySelector('.entryScroll'),frame=pane.getBoundingClientRect();
    const field=active.closest('.field').getBoundingClientRect();
    const bottom=Math.min(frame.bottom,window.visualViewport?visualViewport.offsetTop+visualViewport.height:innerHeight);
    const top=Math.max(frame.top,window.visualViewport?visualViewport.offsetTop:0);
    const overflow=list.getBoundingClientRect().bottom-bottom+8;
-   if(field.top<top+6)modal.scrollTop+=field.top-top-6;
-   else if(overflow>0)modal.scrollTop+=Math.min(overflow,field.top-top-6);
+   if(field.top<top+6)pane.scrollTop+=field.top-top-6;
+   else if(overflow>0)pane.scrollTop+=Math.min(overflow,field.top-top-6);
  }
  function show(input){
    const query=norm(input.value);
@@ -1864,6 +1961,12 @@ function bindBasket(form,original,chosen){
  rate.tabIndex=0;
  rate.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hint.click()}};
  head.firstElementChild.classList.add('lineName');
+ const scoreLabel=document.createElement('span');
+ scoreLabel.className='scoreLabel';
+ scoreLabel.setAttribute('role','img');
+ scoreLabel.setAttribute('aria-label',scoreTitle());
+ scoreLabel.innerHTML=scoreStar(true);
+ head.firstElementChild.after(scoreLabel);
  base.innerHTML='<button type="button" class="lineRemove">'+ic('Minus',18)+'</button>';
  const keys=['product','spec','price','qty'];
  const examples=[['鮮奶','Milk','鲜奶','牛乳','우유'][languageIndex(preferences.language)],'1 L','79','1'];
@@ -1886,7 +1989,7 @@ function bindBasket(form,original,chosen){
  form.recalc=recalc;
  function sync(){
    for(const [i,line] of lines.entries()){
-     line.el.querySelector('.scoreField').setAttribute('aria-label',scoreTitle()+' '+(i+1));
+     line.el.querySelector('.scoreField select').setAttribute('aria-label',scoreTitle()+' '+(i+1));
      line.el.querySelector('.lineRemove').hidden=lines.length===1;
      line.el.querySelector('.lineRemove').setAttribute('aria-label',merchantText('lineLess')+' '+(i+1));
      keys.forEach((k,j)=>line[k].setAttribute('aria-label',labels[j]+' '+(i+1)));
@@ -1898,7 +2001,6 @@ function bindBasket(form,original,chosen){
    const first=lines.length===0,el=first?base:template.cloneNode(true);
    const suffix=first?'':'_'+(++serial);
    const line={el,id:r?.id||''};
-   scoreField(line,r?.rating);
    for(const key of keys){
      line[key]=el.querySelector('[name="'+key+'"]');line[key].name=key+suffix;
      line[key].removeAttribute('aria-labelledby');
@@ -1906,6 +2008,7 @@ function bindBasket(form,original,chosen){
        if(key==='qty')line.qty.select()
      });
    }
+   scoreField(line,r?.rating);
    line.product.id='lineProduct'+suffix;line.price.id='rawPrice'+suffix;
    if(!first){
      line.price.value=r?originalUnit(r)/100:'';
@@ -1972,40 +2075,38 @@ function periodEditor(a,b){
 function accountChoices(){
  return [['today',calText('本日','Today','本日','今日','오늘')],
          ['week',calText('本週','Week','本周','今週','이번 주')],
-         ['month',ui('本月','Month')],['custom',ui('自訂','Custom')]]
+         ['month',ui('本月','Month')]]
 }
 
 function scoreTitle(){return teach('評分|Rating|评分|評価|평점')}
+function scoreStar(rated){return '<svg width="13" height="13" viewBox="0 0 20 20" aria-hidden="true" fill="'+(rated?'currentColor':'none')+'" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 .99 5.9L10 15l-5 2.7 1-5.9-4.3-4 5.8-.7Z"/></svg>'}
 function scoreBadge(r){
  const rated=Number.isInteger(r.rating)
  const label=rated?scoreTitle()+' '+r.rating+' / 5':teach('未評分|Unrated|未评分|未評価|평점 없음')
- return '<span class="scoreBadge'+(rated?' rated':'')+'" role="img" aria-label="'+label+'" title="'+label+'"><svg width="13" height="13" viewBox="0 0 20 20" aria-hidden="true" fill="'+(rated?'currentColor':'none')+'" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 .99 5.9L10 15l-5 2.7 1-5.9-4.3-4 5.8-.7Z"/></svg>'+(rated?r.rating:'–')+'</span>'
+ return '<span class="scoreBadge'+(rated?' rated':'')+'" role="img" aria-label="'+label+'" title="'+label+'">'+scoreStar(rated)+(rated?r.rating:'–')+'</span>'
 }
 function scoreField(line,value){
- const row=document.createElement('div')
- row.className='scoreField'
- row.setAttribute('role','group')
- const title=scoreTitle(),clear=teach('清除評分|Clear rating|清除评分|評価を消す|평점 지우기')
- row.innerHTML='<span>'+title+'</span>'+[0,1,2,3,4,5,null].map(x=>'<button type="button" data-score="'+(x??'clear')+'" aria-label="'+(x==null?clear:title+' '+x+' / 5')+'">'+(x==null?ic('X',16):x)+'</button>').join('')
- line.el.append(row)
+ const row=document.createElement('label')
+ row.className='lineCell scoreField'
+ const unrated=teach('未評分|Unrated|未评分|未評価|평점 없음')
+ row.innerHTML='<span aria-hidden="true"><b></b>'+ic('ChevronDown',14)+'</span><select></select>'
+ const select=row.querySelector('select'),display=row.querySelector('b')
+ select.add(new Option(unrated,''))
+ for(let i=0;i<=5;i++)select.add(new Option(String(i),String(i)))
+ line.spec.closest('.lineCell').before(row)
  line.setRating=x=>{
    line.rating=x
-   for(const b of row.querySelectorAll('button')){
-     if(b.dataset.score==='clear')b.disabled=x==null
-     else b.setAttribute('aria-pressed',String(+b.dataset.score===x))
-   }
+   select.value=x==null?'':String(x)
+   display.textContent=x==null?'–':String(x)
+   row.classList.toggle('rated',x!=null)
  }
- row.onclick=e=>{
-   const b=e.target.closest('button[data-score]')
-   if(!b)return
-   line.setRating(b.dataset.score==='clear'?undefined:+b.dataset.score)
- }
+ select.onchange=()=>line.setRating(select.value===''?undefined:Number(select.value))
  line.setRating(value)
 }
 function ratingManual(q){
  const title=teach('商品評分與排序|Item ratings and sorting|商品评分与排序|商品の評価と並べ替え|상품 평점 및 정렬')
  const rows=[
- [scoreTitle(),teach('新增或編輯時，在各商品下方選 0 到 5 分。點分數旁的 × 可清除。未評分顯示空心星號和橫線。|Choose 0–5 below each item. Tap × beside the scores to clear. An outlined star and dash mean unrated.|在各商品下方选 0 到 5 分，点分数旁的 × 清除。空心星号和横线表示未评分。|商品ごとに 0～5 を選び、横の × で解除します。白い星と横線は未評価です。|상품마다 0~5점을 선택하고 옆의 ×로 지우세요. 빈 별과 선은 미평가예요.')],
+ [scoreTitle(),teach('在商品名稱與規格之間點星星下方的選單，選 0 到 5 分。選「未評分」可清除，0 分會保留。|Open the menu under the star between the item name and size. Choose 0–5 or Unrated to clear it. Zero is a rating.|在商品名称与规格之间点星星下方的菜单，选 0 到 5 分。选「未评分」可清除，0 分会保留。|商品名と規格の間にある星の下で評価を選びます。0～5 を選択し、解除するには「未評価」を選びます。0 点も記録されます。|상품명과 규격 사이의 별 아래에서 0~5점을 선택하세요. 지우려면 ‘평점 없음’을 선택하세요. 0점도 저장됩니다.')],
  [teach('清單排序|Sort lists|列表排序|並べ替え|목록 정렬'),teach('在首頁、消費明細或比價清單右上選時間、金額或評分，點箭頭選遞增或遞減。按評分排序時逐項顯示，未評分一律排最後。|Select time, amount or rating above the list, then choose ascending or descending. Rating shows each item separately, with unrated items last.|在首页、消费明细和比价列表右上选择时间、金额或评分，点箭头选择递增或递减。评分排序逐项显示，未评分排最后。|日時・金額・評価と昇順・降順を選択。評価順では商品ごとに表示し、未評価は最後です。|시간, 금액, 평점과 정렬 방향을 고르세요. 평점순은 상품별로 정렬하며 미평가가 마지막이에요.')]
  ]
  return (title+rows.flat().join('')).toLocaleLowerCase().includes(q)?'<section><h3>'+title+'</h3><ol>'+rows.map(([head,body])=>'<li><strong>'+head+'</strong><div>'+body+'</div></li>').join('')+'</ol></section>':''
@@ -2335,9 +2436,19 @@ function parsePoint(s){
 }
 const pointText=p=>p.map(n=>n.toFixed(6)).join(', ');
 function locationField(val){
- return '<div class="field placeField"><label for="placeName">'+ui('地點','Location')+'</label><div><input id="placeName" name="place" maxlength="160" placeholder="'+ui('例：中壢區','e.g. Taipei')+'" value="'+esc(val.place)+'">'+
+ return '<div class="field placeField"><label class="entryCaption" for="placeName">'+ui('地點','Location')+'</label><div><input id="placeName" name="place" maxlength="160" placeholder="'+ui('例：中壢區','e.g. Taipei')+'" value="'+esc(val.place)+'">'+
  '<button type="button" id="mapButton" class="pale" aria-haspopup="dialog" aria-label="'+ui('從地圖選擇地點','Choose on map')+'">'+ic('MapPS',21)+'</button></div></div>'+
  '<div class="pinInfo" hidden><button type="button" class="pinEdit">'+ic('PinPS',17)+'<span></span></button><button class="pinClear" type="button" aria-label="'+ui('移除座標','Remove pin')+'">'+ic('X',17)+'</button></div>'
+}
+// An address or a map viewport is not a pin. Resolve only explicit targets
+// locally, without submitting ledger text or following stored short URLs.
+function savedPlacePoint(text){
+ const typed=parsePoint(text)
+ if(typed)return typed
+ const hit=mapUrl(text)
+ if(!hit)return null
+ const target=parseMapPlace(text,'',true)
+ return target?.point||null
 }
 function bindLocation(form,val){
  const input=form.elements.place,summary=form.querySelector('.pinInfo'),open=form.querySelector('#mapButton');
@@ -2361,10 +2472,10 @@ function bindLocation(form,val){
   sync();
  }
  input.addEventListener('input',()=>{
-  if(form.point){const typed=parsePoint(input.value);if(typed)form.point=typed;sync()}
+  if(form.point){const typed=savedPlacePoint(input.value);if(typed)form.point=typed;sync()}
  });
  summary.querySelector('.pinClear').onclick=()=>setPoint(null);
- open.onclick=summary.querySelector('.pinEdit').onclick=()=>pickPoint(parsePoint(input.value)||form.point,setPoint,{shop:form.elements.shop.value,place:input.value,original:form.point,restore:true});
+ open.onclick=summary.querySelector('.pinEdit').onclick=()=>pickPoint(form.point||savedPlacePoint(input.value),setPoint,{shop:form.elements.shop.value,place:input.value,original:form.point,restore:true});
  sync()
 }
 const mapLimit=85.05112878;
@@ -2382,7 +2493,7 @@ function pickPoint(initial,accept,context){
  dlg.id='pinMap';dlg.setAttribute('aria-labelledby','pinHeading');
  const control=(key,icon,label)=>'<button type="button" data-map="'+key+'" title="'+label+'" aria-label="'+label+'">'+ic(icon,22)+'</button>';
  dlg.innerHTML='<div class="bar dlgtitle"><h2 id="pinHeading">'+ui('選擇地點','Choose location')+'</h2>'+control('close','X',ui('關閉','Close'))+'</div>'+
- placeWidgets()+
+ placeWidgets()+'<div class="mapOrigin" hidden><b></b><span></span></div>'+
  '<div class="mapFrame"><div class="mapSurface" tabindex="0" role="region" aria-label="'+ui('地圖，方向鍵移動，正負鍵縮放','Map. Use arrows to pan and plus or minus to zoom')+'"></div>'+
  '<div class="poiMarkers"></div><div class="crosshair">'+ic('PinPS',38)+'</div><div class="mapControls">'+control('locate','LocatePS',ui('定位','My location'))+control('in','Plus',ui('放大','Zoom in'))+control('out','Minus',ui('縮小','Zoom out'))+'</div>'+
  '<a class="mapCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'+
@@ -2397,6 +2508,23 @@ function pickPoint(initial,accept,context){
  // Zoom out to show the island if no location has been supplied.
  let zoom=initial?16:7,center=initial||[23.75,120.95],ticket=0,frame=0,resize;
  const tiles=new Map(),pointers=new Map();
+ const source=dlg.querySelector('.mapOrigin'),pin=dlg.querySelector('.crosshair')
+ const place=context.place.trim(),named=place&&!mapUrl(place)&&!parsePoint(place)?place:''
+ const unresolved=!initial&&!!place
+ let waiting=unresolved
+ const setOrigin=()=>{
+   const linked=dlg.classList.contains('linkOnly')
+   source.hidden=linked||!(waiting||initial&&center===initial)
+   pin.hidden=waiting
+   dlg.querySelector('.pinValue').hidden=waiting
+   if(source.hidden)return
+   source.querySelector('b').textContent=waiting?
+     teach('尚無座標，請點地圖選位置或貼上含座標的連結。|No pin yet. Tap the map or paste a link with coordinates.|尚无坐标，请点地图选位置或粘贴含坐标的链接。|座標がありません。地図をタップするか、座標付きリンクを貼り付けてください。|좌표가 없습니다. 지도를 누르거나 좌표가 있는 링크를 붙여 넣으세요.'):
+     teach('已選地點|Selected location|已选地点|選択した場所|선택한 위치')
+   source.querySelector('span').textContent=named||context.shop
+ }
+ dlg.waitingForPin=()=>waiting
+ setOrigin()
  function paint(){
   frame=0;
   if(!dlg.open)return;
@@ -2422,7 +2550,8 @@ function pickPoint(initial,accept,context){
  function draw(){if(!frame)frame=requestAnimationFrame(paint)}
  function move(p,z=zoom,keep=false){
   ticket++;status.textContent='';
-  center=p;zoom=mapClamp(z,2,19);shops.refresh(center,zoom,keep);draw()
+  if(p!==center)waiting=false
+  center=p;zoom=mapClamp(z,2,19);shops.refresh(center,zoom,keep);setOrigin();draw()
  }
  function pan(dx,dy){
   const [x,y]=projectPoint(center,zoom);move(unprojectPoint(x+dx,y+dy,zoom))
@@ -2477,8 +2606,10 @@ function pickPoint(initial,accept,context){
  action('apply').onclick=()=>{
   if(action('apply').disabled)return;
   const store=shops.selected();
+  if(waiting&&!store)return
   dlg.committed=true;
-  accept(store?store.point:center.map(x=>Number(x.toFixed(6))),store);dlg.close()
+  const chosen=store?store.point:center===initial?initial:center.map(x=>Number(x.toFixed(6)))
+  accept(chosen,store);dlg.close()
  };
  dlg.onclose=()=>{resize?.disconnect();cancelAnimationFrame(frame);tiles.clear();dlg.remove()};
  let previewed=false;
@@ -2614,7 +2745,7 @@ function splitMapName(value){
  const rev=full.match(/^(.+?)[,，\s]+((?:\d{3,6}\s*)?[\u3400-\u9fff]{2,4}[縣市].+號.*)$/);
  return rev?[rev[1],rev[2]]:[full,'']
 }
-function parseMapPlace(raw,label=''){
+function parseMapPlace(raw,label='',explicitOnly=false){
  const text=String(raw).slice(0,5000),hit=mapUrl(text);
  if(!hit)return null;
  let u;
@@ -2623,7 +2754,9 @@ function parseMapPlace(raw,label=''){
  const apple=u.hostname==='maps.apple.com';
  if(!apple&&!/^(?:(?:www|maps)\.google\.(?:com|com\.tw|co\.jp|com\.hk)|maps\.app\.goo\.gl|goo\.gl)$/.test(u.hostname))return null;
  const get=k=>u.searchParams.get(k)||'';
- let name=get('name'),address=get('address'),point=parsePoint(get('coordinate')||get('ll')||get('sll'));
+ if(explicitOnly&&['maps.app.goo.gl','goo.gl'].includes(u.hostname))return null;
+ const coordinate=get('coordinate')||(explicitOnly?(apple&&get('q')?get('ll'):''):(get('ll')||get('sll')));
+ let name=get('name'),address=get('address'),point=parsePoint(coordinate);
  const q=get('q')||get('query');
  if(parsePoint(q))point=parsePoint(q);else if(q&&!name&&q!==address)name=q;
  if(apple&&!name&&get('daddr')&&!get('saddr')){
@@ -2634,6 +2767,7 @@ function parseMapPlace(raw,label=''){
  const slug=path.match(/\/place\/([^/]+)/)?.[1];
  if(!name&&slug&&!parsePoint(slug))name=slug;
  if(/^(?:place_id:|0x[0-9a-f]+:0x|loc:|cid:)/i.test(name))name='';
+ if(explicitOnly&&(path+u.search).split('!3d').length>2)return null;
  const xy=(path+u.search).match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/);
  if(xy)point=parsePoint(xy[1]+','+xy[2]);
  if(!point&&slug)point=parsePoint(slug);
@@ -2666,7 +2800,8 @@ function merchantControls(dlg,initial,move,context,preview){
  provider.setAttribute('aria-label',provider.title);
  provider.innerHTML=apple?ic('MapPS',24):'<img width="30" height="30" alt="" src="data:image/png;base64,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">';
  provider.onclick=()=>{
-   const q=search.value.trim()||context.shop||(parsePoint(context.place)?'':context.place);
+   const address=mapUrl(context.place)||parsePoint(context.place)?'':context.place.trim();
+   const q=search.value.trim()||(dlg.waitingForPin()?address:'')||context.shop||address;
    const loc=level>=14?center.map(x=>x.toFixed(5)).join(','):'';
    const url=apple?'https://maps.apple.com/'+(q?'?q='+encodeURIComponent(q):'?q='+encodeURIComponent(loc||merchantText('nearby')))+(loc?'&ll='+loc:''):
     q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):
@@ -2678,7 +2813,7 @@ function merchantControls(dlg,initial,move,context,preview){
  let deadline,importing=false;
  function resetLink(){
    ++currentMapRequest;linkCallback=null;clearTimeout(deadline);
-   apply.disabled=false;message.replaceChildren();message.hidden=true;
+   apply.disabled=dlg.waitingForPin();message.replaceChildren();message.hidden=true;
    preview(null)
  }
  function showLink(text,address=''){
@@ -3035,9 +3170,9 @@ function positionLesson(center){
  const bottom=navFixed&&!el.closest('nav')?Math.min(nr.top,top+h):top+h
  const panel=el.closest('nav,.spendPanel,.chartBox,.row,.periodRow,.accountChoices,.legendRow,.sticky,.title')||el
  if(dlg){
-   const dr=dlg.getBoundingClientRect()
+   const viewport=el.closest('.entryScroll')||dlg,dr=viewport.getBoundingClientRect()
    if(center||r.top<dr.top+5||r.bottom>dr.bottom-5){
-     dlg.scrollTop+=(r.top+r.bottom-dr.top-dr.bottom)/2
+     viewport.scrollTop+=(r.top+r.bottom-dr.top-dr.bottom)/2
      r=rect()
    }
  }else if(!el.closest('nav,.sticky')&&(center||r.top<top+6||r.bottom>bottom-6)){
@@ -3471,7 +3606,7 @@ async function importWebReceipt(file,form,state){
    if(active())photoMessage(teach('無法辨識，請確認連線後重拍或手動輸入|Check your connection and retake, or enter manually.|无法识别，请检查网络后重拍或手动输入|接続を確認し再撮影または手入力してください|연결 확인 후 다시 촬영하거나 직접 입력하세요'),'error')
  }finally{
    URL.revokeObjectURL(src);state.cancelScan?.();delete state.cancelScan
-   if(editing===state){state.busy=false;form.querySelector('.save').disabled=false;preview();modal.scrollTop=0}
+   if(editing===state){state.busy=false;form.querySelector('.save').disabled=false;preview();form.querySelector('.entryScroll').scrollTop=0}
  }
 }
 
@@ -3623,7 +3758,7 @@ const {playButtonSound,playSwipeSound}=(()=>{
   return {playButtonSound:()=>play(),playSwipeSound:direction=>play(direction)};
 })();
 
-const pwaRelease='1.0.8'
+const pwaRelease='1.0.12'
 
 // Keep the date filter and budget independent of the inspection window.
 function bindSpendingGestures(){

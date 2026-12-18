@@ -1,10 +1,23 @@
 'use strict';
 const prefix='ps-mobile:'+self.registration.scope+':';
-const RELEASE='1.0.8';
+const RELEASE='1.0.12';
 const CACHE=prefix+'release-'+RELEASE;
 self.addEventListener('message',event=>{
  if(event.data?.action==='version')event.ports[0]?.postMessage(RELEASE);
- if(event.data?.action==='activate'&&event.data.version===RELEASE)event.waitUntil(self.skipWaiting())
+ if(event.data?.action==='activate'&&event.data.version===RELEASE)event.waitUntil((async()=>{
+   // Enforce this in the waiting worker: 1.0.8 and 1.0.9 pages already
+   // send activation requests and cannot be patched from the new page.
+   const sender=event.source,port=event.ports[0]
+   try{
+     if(!sender?.id||sender.type!=='window'||!sender.url.startsWith(self.registration.scope))throw Error('client')
+     const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true})
+     if(windows.some(client=>client.id!==sender.id&&client.url.startsWith(self.registration.scope))){
+       port?.postMessage('otherTabs');return
+     }
+     await self.skipWaiting()
+     port?.postMessage('activating')
+   }catch{port?.postMessage('failed')}
+ })())
 });
 const swipeHashes={
   "Truchas_Slider_A_Swipe_Left.wav": "905a81a0f7e308c29aaada6a8e63374c02c3d446cf6eec575d671ffee24ef80a",
@@ -53,8 +66,8 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 
  }
  // 0.8.6 has no update control. Subsequent versions wait for consent or all windows to close.
- const previous=(await caches.keys()).some(k=>k.startsWith(prefix+'release-')&&k!==CACHE);
- if(!previous)await self.skipWaiting()
+ // Never bypass the activation guard when old caches are missing.
+ if(!self.registration.active)await self.skipWaiting()
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==CACHE)await caches.delete(key);

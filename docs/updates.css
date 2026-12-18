@@ -8,3 +8,8 @@
 .updateAvailable>button{justify-content:center!important;width:100%;border-color:var(--pine)!important}
 #header [data-act=menu].hasUpdate{position:relative}
 #header [data-act=menu].hasUpdate:after{content:'';position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:var(--pine);border:2px solid var(--cream,#fffaec);pointer-events:none}
+
+#header .brand .coinMount{position:relative;display:block;flex:none;width:44px;height:44px}
+/* Keep the original 384px S. Clip the old coin only while the live one is present. */
+#header .coinMount img{-webkit-clip-path:polygon(0% 0%,71.3542% 0%,71.3542% 15.1042%,68.2292% 17.1875%,66.4062% 19.7917%,64.8438% 22.9167%,64.5833% 26.0417%,65.1042% 29.1667%,66.4062% 31.7708%,68.4896% 34.6354%,72.1354% 37.2396%,100% 39.3229%,100% 100%,0% 100%);clip-path:polygon(0% 0%,71.3542% 0%,71.3542% 15.1042%,68.2292% 17.1875%,66.4062% 19.7917%,64.8438% 22.9167%,64.5833% 26.0417%,65.1042% 29.1667%,66.4062% 31.7708%,68.4896% 34.6354%,72.1354% 37.2396%,100% 39.3229%,100% 100%,0% 100%)}
+#header .coinMount svg{display:block;position:absolute;inset:0;width:100%;height:100%}
