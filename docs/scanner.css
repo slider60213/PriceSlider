@@ -1,14 +1,19 @@
-.liveReceiptDialog{max-width:540px;width:calc(100% - 32px);max-height:calc(100dvh - 40px);overflow:auto}
-.liveReceiptDialog .livePreview{position:relative;background:#182824;border-radius:16px;overflow:hidden;aspect-ratio:4/3;max-height:42dvh;margin:12px 0}
-.liveReceiptDialog video{width:100%;height:100%;object-fit:cover;display:block}
-.liveReceiptDialog .scanFrame{position:absolute;inset:17% 5% 26%;border:2px solid #f9d775;border-radius:12px;pointer-events:none}
-.liveReceiptDialog .scanStatus{min-height:2.6em;margin:12px 0}
-.liveReceiptDialog .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
-.liveReceiptDialog .actions button{flex:1 1 150px;min-height:44px;white-space:normal;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.liveReceiptDialog .actions button svg{flex-shrink:0}
-.liveReceiptDialog [hidden]{display:none!important}
-
-.liveReceiptDialog .scanTools{position:absolute;bottom:8px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:10px}
-.liveReceiptDialog .scanTools button{transition:none;min-width:50px;min-height:44px;background:#103a32e8;color:#fff;border:1px solid #fff9;border-radius:13px;padding:7px 12px;font-weight:650}
-.liveReceiptDialog .scanTools [aria-pressed=true]{background:var(--gold);color:var(--pine)}
-.liveReceiptDialog .livePreview:not([hidden]){width:100%;max-height:40dvh}
+.liveReceiptDialog{max-width:490px;width:calc(100% - 28px);max-height:calc(100dvh - 22px);overflow:auto}
+#invoiceDialog.liveReceiptDialog .livePreview{position:relative;isolation:isolate;display:grid;place-items:center;width:100%;height:clamp(155px,calc(100dvh - 284px),58dvh);margin:10px auto 0;background:#182824;border-radius:16px;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.liveReceiptDialog video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.liveReceiptDialog .scanFrame{position:absolute;inset:5% 6%;border:2px solid #f9d775;border-radius:13px;pointer-events:none;box-shadow:0 0 0 60vmax #071d1838}
+.liveReceiptDialog .lensInfo{position:absolute;bottom:8%;right:10%;padding:4px 9px;border-radius:11px;background:#12342ae6;color:#fff}
+.liveReceiptDialog .scanStatus,.liveReceiptDialog .replaceHint{display:block;text-align:center;margin:10px auto 0;font-size:.95rem;color:var(--pine);line-height:1.4;overflow-wrap:anywhere}
+.liveReceiptDialog .replaceHint{margin-top:3px;font-size:.86rem}
+#invoiceDialog .scanAlbum{display:flex;align-items:center;justify-content:center;margin:12px auto 0;padding:0;width:56px;height:50px;border-radius:14px;background:var(--mint);border:1px solid var(--line);color:var(--pine)}
+.liveReceiptDialog .sampleReceipt{position:relative;display:grid;gap:5px;padding:14px;text-align:center;color:var(--pine);background:var(--paper,#fffaec);font-size:14px;line-height:1.35;border-radius:5px}
+.liveReceiptDialog .sampleReceipt hr{width:100%;margin:0;border:0;border-bottom:1px dashed currentColor}
+.learning #invoiceDialog.liveReceiptDialog .livePreview{height:clamp(155px,34dvh,275px)}
+@media(max-height:500px) and (orientation:landscape){
+ #invoiceDialog.liveReceiptDialog{width:min(94%,680px);max-width:none;padding:10px 14px}
+ #invoiceDialog.liveReceiptDialog[open]{display:grid;grid-template-columns:1fr minmax(140px,32%);gap:6px 12px;align-items:center}
+ #invoiceDialog.liveReceiptDialog .livePreview{grid-row:1/5;height:calc(100dvh - 64px);margin:0}
+ #invoiceDialog.liveReceiptDialog .dlgtitle{grid-column:2;align-self:start}
+ #invoiceDialog.liveReceiptDialog .scanAlbum{margin:4px auto}
+ .learning #invoiceDialog.liveReceiptDialog .livePreview{max-height:calc(var(--coach-room) - 44px)}
+}

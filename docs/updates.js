@@ -1,5 +1,5 @@
 'use strict';
-const updateVersion='1.0.3';
+const updateVersion='1.0.5';
 // Reuse the original PWA update control icon.
 const updateIcon='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"><path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-3l3 4M20 15a8.5 8.5 0 0 1-14 3l-3-4"/></svg>';
 const updateText={

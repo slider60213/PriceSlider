@@ -1011,17 +1011,17 @@ input,select,textarea{font-size:max(16px,1em)}
 .ledgerActions :is(a,button):active{filter:brightness(.96)}
 .ledgerActions :is(a,button):focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 .ledgerActions button:disabled{opacity:.5;cursor:default}
-.ledgerMenu .dlgtitle.isCompact .soundText{display:none}
 .ledgerMenu .dlgtitle.isCompact .ledgerActions>*{font-size:.93rem;padding-inline:9px}
 .ledgerMenu .dlgtitle.isStacked{display:grid;grid-template-columns:1fr auto}
 .ledgerMenu .dlgtitle.isStacked .ledgerActions{grid-area:2/1/3/3;justify-self:end}
 .ledgerMenu .dlgtitle.isStacked>.icon{grid-area:1/2}
-.ledgerMenu .dlgtitle.isStacked .soundText{display:inline}
-.ledgerMenu .dlgtitle.isNarrow .soundText{display:none}
 .spendingPlot :is(.receiptDivider,.spentEdge,.budgetLimit,.tickDate,.balanceColumn line){pointer-events:none}
 .spendingPlot .purchaseHit{cursor:pointer;pointer-events:visiblePainted}
 .spendingPlot .purchaseHit:active{filter:brightness(.92)}
-.spendingPlot .purchaseHit:focus-visible{stroke:var(--pine);stroke-width:2.5;outline:none}
+/* The square SVG marker replaces the WebView's outer focus ring. */
+.spendingPlot .purchaseHit,.spendingPlot .purchaseHit:focus,.spendingPlot .purchaseHit:focus-visible{outline:none;stroke:none;-webkit-tap-highlight-color:transparent}
+.spendingPlot .segmentSelection{stroke:#bc6a09;pointer-events:none}
+@media (forced-colors:active){.spendingPlot .segmentSelection{stroke:Highlight}}
 .spendChipRow{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:14px;padding:3px 0}
 .spendChipRow button{display:inline-flex;align-items:center;justify-content:center;padding:6px;min-width:40px;min-height:42px}
 .spendChipRow span{padding:3px 7px;border-radius:5px;font-weight:700}

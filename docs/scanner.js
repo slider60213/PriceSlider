@@ -1,26 +1,19 @@
 'use strict';
 // Receipt QR decoding stays on this device. Camera frames are neither saved nor uploaded.
-const scannerVersion='1.0.3';
+const scannerVersion='1.0.5';
 const scanLabels={
- seeking:['正在掃描，請保持穩定…','Scanning. Hold steady…','正在扫描，请保持稳定…','読み取り中。動かさずにお待ちください…','스캔 중입니다. 잠시 움직이지 마세요…'],
- zoom:['切換放大倍率','Change zoom','切换放大倍数','倍率を変更','확대 전환'],
- torch:['補光','Light','补光','ライト','조명'],
- closer:['移近一點，避開反光。模糊時稍微退後，或點 1× 放大。','Move closer and avoid glare. If blurry, step back or tap 1× to zoom.','移近一点，避开反光。模糊时稍微退后，或点 1× 放大。','反射を避けて近づけます。ぼけたら少し離すか、1× を押して拡大。','반사를 피하고 가까이 대세요. 흐리면 조금 뒤로 움직이거나 1×를 누르세요.'],
- live:['即時掃描 QR Code','Live QR scan','实时扫描二维码','QR ライブ読取','QR 실시간 스캔'],
- photo:['拍攝紙本發票','Photograph paper receipt','拍摄纸质发票','紙レシートを撮影','종이 영수증 촬영'],
- frame:['一次只掃一張發票。將左右 QR Code 對準畫面，也可以分次掃描。','Scan one receipt at a time. Frame both QR codes, together or one after the other.','一次只扫一张发票。对准左右二维码，也可以分次扫描。','1 枚ずつ、左右の QR コードを一緒に、または順番に写します。','영수증 한 장의 QR 코드 두 개를 함께 또는 차례로 비추세요.'],
+ frame:['整張直式發票或兩個 QR Code 對準框內','Fit the whole receipt or both QR codes in the frame','将整张竖版发票或两个二维码对准框内','レシート全体か両方の QR コードを枠内に入れます','영수증 전체 또는 QR 코드 두 개를 맞추세요'],
  starting:['正在開啟相機…','Opening camera…','正在打开相机…','カメラを起動中…','카메라 여는 중…'],
- denied:['無法使用相機。可允許相機權限後重試，或從相簿選擇；草稿已保留。','Camera unavailable. Allow camera access and retry, or choose a photo. Your draft is kept.','无法使用相机。允许相机权限后重试，或从相册选择；草稿已保留。','カメラを許可して再試行するか、写真を選んでください。下書きは保持しています。','카메라 권한을 허용하고 다시 시도하거나 사진을 선택하세요. 초안은 유지됩니다.'],
- left:['已讀到左碼，請再對準右碼以讀取商品明細。','Left code read. Scan the right code for item details.','已读到左码，请再对准右码以读取商品明细。','左側を読み取りました。明細のため右側も写してください。','왼쪽 코드를 읽었어요. 상품 내역을 위해 오른쪽도 비추세요.'],
- right:['已讀到右碼，請再對準左碼。','Right code read. Scan the left code next.','已读到右码，请再对准左码。','右側を読み取りました。左側も写してください。','오른쪽 코드를 읽었어요. 왼쪽도 비추세요.'],
- ready:['已讀取完整明細。帶入後請核對再儲存。','Item details read. Review after applying, before saving.','已读取完整明细。带入后请核对再保存。','明細を読み取りました。入力後、確認して保存してください。','내역을 읽었어요. 적용 후 확인하고 저장하세요.'],
- incomplete:['QR Code 未含完整明細。可僅帶入總額，再核對或手動補填。','The QR codes do not contain complete item details. Apply the total, then review or enter items manually.','二维码未含完整明细。可仅带入总额，再核对或手动补填。','QR コードに全明細がありません。合計のみ入力し、確認・追記できます。','QR 코드에 전체 내역이 없어요. 합계만 적용한 뒤 확인하거나 직접 입력하세요.'],
- unsupported:['這不是支援的臺灣電子發票 QR Code；不會開啟其中的連結。','This is not a supported Taiwan invoice QR code. Its link will not be opened.','这不是支持的台湾电子发票二维码；不会打开其中的链接。','対応する台湾電子発票の QR コードではありません。リンクは開きません。','지원하는 대만 전자영수증 QR 코드가 아니에요. 링크는 열지 않습니다.'],
- apply:['帶入已辨識資料','Apply scanned details','带入已识别资料','読取内容を入力','인식한 내용 적용'],
- total:['僅帶入總額','Apply total only','仅带入总额','合計のみ入力','합계만 적용'],
- restart:['重新掃描','Scan again','重新扫描','再読取','다시 스캔'],
- practice:['點「即時掃描 QR Code」帶入練習範例，不會開啟相機。','Tap “Live QR scan” for the practice sample. The camera stays off.','点“实时扫描二维码”带入练习示例，不会打开相机。','「QR ライブ読取」で練習用の見本を使います。カメラは起動しません。','“QR 실시간 스캔”을 누르면 연습 예시를 사용합니다. 카메라는 켜지지 않아요.'],
- guide:['新增紀錄 → 掃描圖示 → 即時掃描 QR Code。讀到左右碼後點「帶入已辨識資料」，核對商品與總額，再儲存。取消、切到背景或關閉掃描會停止相機並保留草稿。','New entry → Scan → Live QR scan. Read both codes, apply the scanned details, review items and total, then save. Canceling, closing or backgrounding stops the camera and keeps your draft.','新增记录 → 扫描图标 → 实时扫描二维码。读到左右码后带入资料，核对商品与总额，再保存。取消、切到后台或关闭扫描会停止相机并保留草稿。','新規記録 → 読取 → QR ライブ読取。左右を読んで内容を入力し、商品と合計を確認して保存します。キャンセルやバックグラウンド移行でカメラが止まり、下書きは残ります。','새 기록 → 스캔 → QR 실시간 스캔. 두 코드를 읽고 내용을 적용한 뒤 상품과 합계를 확인하고 저장하세요. 취소하거나 백그라운드로 이동하면 카메라가 멈추고 초안은 유지됩니다.']
+ denied:['無法開啟相機。可從相簿選取發票。','Camera unavailable. Choose a receipt from Photos.','无法打开相机。可从相册选择发票。','カメラが使えません。アルバムから選択できます。','카메라를 사용할 수 없어요. 앨범에서 선택하세요.'],
+ left:['已讀左碼，請對準右碼以補齊明細','Left code read. Frame the right code for items.','已读左码，请对准右码补齐明细','左側を読み取りました。明細用に右側も写します','왼쪽을 읽었어요. 내역을 위해 오른쪽도 비추세요.'],
+ right:['已讀右碼，請對準左碼','Right code read. Frame the left code.','已读右码，请对准左码','右側を読み取りました。左側も写します','오른쪽을 읽었어요. 왼쪽도 비추세요.'],
+ paper:['正在讀取發票文字，請保持穩定…','Reading the receipt. Hold steady…','正在读取发票文字，请保持稳定…','レシートの文字を読み取り中です…','영수증 글자를 읽는 중이에요. 잠시 멈춰 주세요…'],
+ unsupported:['請對準一張發票，或從相簿選取','Frame one receipt or select one from Photos','请对准一张发票，或从相册选择','レシートを1枚写すか、アルバムから選びます','영수증 한 장을 비추거나 앨범에서 선택하세요'],
+ closer:['請拍清楚店名、日期和總計，避開反光','Keep the store, date and total clear. Avoid glare.','请拍清店名、日期和总计，避开反光','店名、日付、合計が反射せず写るようにします','반사를 피하고 상호, 날짜와 합계를 비추세요'],
+ practice:['練習範例','Practice receipt','练习示例','練習用の見本','연습 예시'],
+ guide:['點新增紀錄的掃描圖示，相機會自動開啟。對準一張發票，或點框下方的相簿圖示選照片。掃到後自動帶入，核對後儲存。','Tap Scan in a new entry to start the camera. Frame one receipt or tap the album icon below it. Fields fill automatically. Review and save.','在新增记录点扫描图标自动打开相机。对准一张发票，或点框下方的相册图标选照片。自动填入后核对并保存。','新規記録の読取アイコンでカメラが起動します。1枚写すか枠下のアルバムから選び、自動入力を確認して保存します。','새 기록에서 스캔 아이콘으로 카메라를 엽니다. 영수증 한 장을 비추거나 아래 앨범에서 선택하고 자동 입력을 확인한 후 저장하세요.'],
+ gestures:['輕點掃描框可切換 1× 和 2×，支援補光的手機可長按開關補光。','Tap the frame for 1× or 2×. Hold to toggle the light on supported phones.','轻点扫描框切换 1× 和 2×，长按可开关补光（需设备支持）。','枠をタップして1×と2×を切り替え、対応端末では長押しでライトを切り替えます。','프레임을 탭해 1×와 2×를 전환하고 지원 기기에서는 길게 눌러 조명을 제어하세요.'],
+ missing:['QR Code 通常沒有店名、地址和時間。請將這些文字一起拍入。只讀到總額時可手動補品項。','Include the printed store, address and time. QR codes usually omit them. If only the total is available, add items manually.','二维码通常没有店名、地址和时间，请一并拍入。只有总额时可手动补商品。','店名、住所、時刻はQRコードに通常含まれないため、一緒に写します。合計のみの場合は明細を追加できます。','QR 코드에 보통 없는 상호, 주소, 시간도 함께 비추세요. 합계만 있으면 상품을 직접 추가하세요.']
 };
 const S=key=>calText(...scanLabels[key]);
 const isInvoiceLeft=s=>typeof s==='string'&&s.length>=77&&s.length<=9000&&/^[A-Z]{2}\d{19}[\da-fA-F]{16}/.test(s);
@@ -68,91 +61,205 @@ function assembledReceipt(codes){
  const combined=receiptPayload(left[0]+(right?right.slice(2):''));
  return readInvoiceQR(combined)?.items.length?combined:receiptPayload(left[0]);
 }
+// Preserve the entire paper. The QR reader may use a tighter crop than OCR.
+function paperImage(source,crop=1){
+ const w=source.videoWidth||source.width,h=source.videoHeight||source.height
+ const scale=Math.min(2400/Math.max(w,h),Math.sqrt(3900000/(w*h)),Math.max(1,Math.min(2,940/Math.min(w,h))))
+ const canvas=document.createElement('canvas')
+ canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ ctx.imageSmoothingQuality='high'
+ ctx.drawImage(source,(w-w/crop)/2,(h-h/crop)/2,w/crop,h/crop,0,0,canvas.width,canvas.height)
+ // Stretch faded thermal ink without turning paper texture into dark speckles.
+ const frame=ctx.getImageData(0,0,canvas.width,canvas.height),p=frame.data,bins=new Uint32Array(256)
+ for(let i=0;i<p.length;i+=4)bins[p[i]=(p[i]+2*p[i+1]+p[i+2])>>2]++
+ let lo=0,hi=255,n=0
+ while(lo<254&&(n+=bins[lo])<p.length*.004)lo++
+ n=0
+ while(hi>0&&(n+=bins[hi])<p.length*.018)hi--
+ if(hi-lo<35){hi=255;lo=0}
+ for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=(p[i]-lo)*255/(hi-lo)
+ ctx.putImageData(frame,0,0)
+ return canvas
+}
+function paperJob(canvas){
+ const job={cancelled:false},api=window.PriceAndroid,id=uid()
+ let deadline,poll,complete
+ const cancel=()=>{
+  if(job.cancelled)return
+  job.cancelled=true;clearTimeout(deadline);clearTimeout(poll)
+  try{job.worker?.terminate();if(job.native)api.receiptCancel(id)}catch{}
+  canvas.width=canvas.height=1
+  complete('')
+ }
+ const result=new Promise(resolve=>{
+  complete=resolve
+  deadline=setTimeout(cancel,api?30000:35000)
+  if(api){
+   try{
+    job.native=api.receiptStart?.(id,canvas.toDataURL('image/jpeg',.95).split(',')[1])
+    if(!job.native)return resolve('')
+    const awaitText=()=>{
+     try{
+      const text=api.receiptText(id)
+      if(text==null)poll=setTimeout(awaitText,110);else resolve(text)
+     }catch{resolve('')}
+    }
+    awaitText()
+   }catch{resolve('')}
+  }else receiptText(canvas,job).then(resolve,()=>resolve(''))
+ }).finally(cancel)
+ return {result,cancel}
+}
+// Only fill fields still unchanged since the QR was read. A fast editor may
+// already have started a different receipt, saved, or corrected the time.
+function completeReceipt(form,state,qr,job){
+ const f=form.elements,keys=['shop','place','time']
+ const initial=keys.map(key=>f[key].value)
+ const stop=()=>{job.cancel();if(state.extraReceipt===stop)delete state.extraReceipt}
+ state.extraReceipt=stop
+ job.result.then(text=>{
+  if(!text||editing!==state||!form.isConnected||state.extraReceipt!==stop||!form.closest('dialog[open]'))return
+  const x=receiptFields({qr,text})
+  if(!x||f.date.value!==x.day||!f.note.value.includes(x.number))return
+  keys.forEach((key,i)=>{
+   if(!x[key]||initial[i]!==f[key].value||(key!=='time'&&initial[i].trim())||(key==='place'&&form.point))return
+   form.scannedFields[key]=f[key].value=x[key];f[key].dispatchEvent(new Event('change',{bubbles:true}))
+  })
+ }).finally(stop)
+}
 function scanManual(q=''){
- const title=S('live'),body=S('guide')+' '+S('closer')+' '+S('incomplete');
- return !q||(title+' '+body).toLocaleLowerCase().includes(q)?'<section id="scanManual"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></section>':'';
+ const title=scanWord(),body=S('guide')+' '+S('gestures')+' '+S('missing')
+ return !q||(title+' '+body).toLocaleLowerCase().includes(q)?'<section id="scanManual"><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></section>':''
 }
 function scanDialog(){
- if(!editing||editing.busy||document.querySelector('#invoiceDialog[open]'))return;
- const form=document.querySelector('#entry'),state=editing,dlg=document.createElement('dialog');
- if(!form)return;
- dlg.id='invoiceDialog';dlg.className='liveReceiptDialog';
- const warning=!!form.lines.find(l=>l.product.value||l.price.value||l.spec.value||+l.qty.value!==1);
- const warningText=teach('辨識成功會取代目前品項，儲存前請核對|Recognized items replace these rows. Review before saving.|识别成功会替换当前商品，保存前请核对|読み取れた明細で現在の商品を置き換えます|인식된 상품으로 기존 항목을 교체합니다');
- dlg.innerHTML='<div class="bar dlgtitle"><h2>'+scanWord()+'</h2><button type="button" class="icon scanClose" aria-label="'+ui('取消','Cancel')+'">'+ic('X')+'</button></div>'+bulletList([S('frame'),...(warning?[warningText]:[])],'hint')+
- '<div class="livePreview" hidden><video autoplay muted playsinline aria-label="'+S('live')+'"></video><span class="scanFrame" aria-hidden="true"></span><div class="scanTools"><button class="scanZoom" type="button" aria-label="'+S('zoom')+'">1×</button><button class="scanLight" type="button" aria-pressed="false" hidden>'+S('torch')+'</button></div></div><p class="scanStatus hint" role="status" aria-live="polite">'+(practice?S('practice'):'')+'</p>'+
- '<div class="actions scanPrimary"><button type="button" class="gold scanLive">'+ic('Camera')+S('live')+'</button><button type="button" class="mint scanApply" hidden></button></div>'+
- '<div class="actions scanSources"><button type="button" class="muted scanPhoto">'+ic('Camera')+S('photo')+'</button><button type="button" class="mint scanAlbum">'+ic('Images')+ui('從相簿選擇','Photo library')+'</button></div>';
- const video=dlg.querySelector('video'),preview=dlg.querySelector('.livePreview'),status=dlg.querySelector('.scanStatus'),live=dlg.querySelector('.scanLive'),apply=dlg.querySelector('.scanApply');
- let armed=false,stream=null,timer=null,epoch=0,left='',right='',lastCode=0,selected=null;
- const active=()=>dlg.open&&editing===state&&form.isConnected;
- const say=key=>{const text=S(key);if(status.textContent!==text)status.textContent=text};
- function stop(){epoch++;scans?.close();scans=null;canvas.width=canvas.height=1;zoomButton.disabled=false;clearTimeout(timer);timer=null;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;preview.hidden=true;live.disabled=false;live.innerHTML=ic('Camera')+S('restart');if(armed){armed=false;try{window.PriceAndroid?.endLiveCamera?.()}catch{}}}
- function cleanup(){stop();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',hide);if(state.cancelScan===cleanup)delete state.cancelScan}
- function dismiss(){cleanup();dlg.close();dlg.remove()}
- function reset(){left='';right='';selected=null;lastCode=0;apply.hidden=true}
- function visibility(){if(document.hidden)hide()}
- function hide(){stop();reset();say('frame')}
- function consume(codes){
-  const now=Date.now();
-  if(lastCode&&now-lastCode>15000){reset();say('frame')}
-  if(!codes.length)return;
-  const ls=codes.filter(isInvoiceLeft),rs=codes.filter(s=>s.startsWith('**'));
-  if(ls.length>1||rs.length>1){reset();say('frame');return}
-  if(!ls.length&&!rs.length){reset();say('unsupported');return}
-  if(ls.length&&left&&ls[0]!==left)reset();
-  if(ls.length)left=ls[0];
-  if(rs.length)right=rs[0].slice(2);
-  lastCode=now;
-  const combined=left?receiptPayload(left+right):null,info=readInvoiceQR(combined);
-  selected=info?combined:null;apply.hidden=!selected;
-  if(info?.items.length){say('ready');apply.textContent=S('apply');stop();return}
-  if(info){
-   apply.textContent=S('total');
-   const counts=left.slice(77).split(':');
-   if(right||rs[0]==='**'){say('incomplete');stop()}
-   else if(counts.length>4&&Number(counts[2])<Number(counts[3]))say('incomplete')
-   else say('left')
-  }
-  else if(left){reset();say('unsupported')}else say('right');
+ if(!editing||editing.busy||document.querySelector('#invoiceDialog[open]'))return
+ const form=document.querySelector('#entry'),state=editing,dlg=document.createElement('dialog')
+ if(!form)return
+ state.extraReceipt?.()
+ dlg.id='invoiceDialog';dlg.className='liveReceiptDialog'
+ const warning=form.lines.some(l=>l.product.value||l.price.value||l.spec.value||+l.qty.value!==1)
+ const album=ui('從相簿選擇','Photo library')
+ const replace=teach('掃描結果會取代目前品項|Scanned items replace current rows|扫描结果会替换当前商品|読取結果で明細を置き換えます|스캔 결과가 기존 상품을 대체합니다')
+ dlg.innerHTML='<div class="bar dlgtitle"><h2>'+scanWord()+'</h2><button type="button" class="icon scanClose" aria-label="'+ui('取消','Cancel')+'">'+ic('X')+'</button></div>'+
+  '<div class="livePreview"><video autoplay muted playsinline aria-label="'+S('frame')+'"></video><span class="scanFrame" aria-hidden="true"></span><span class="lensInfo" hidden></span>'+(practice?'<div class="sampleReceipt"><b>PRICE SLIDER</b>AB-12345678<br>2026/12/16 09:22<hr>NT$35 + NT$45<hr><b>NT$80</b></div>':'')+'</div>'+
+  '<p class="scanStatus" role="status" aria-live="polite">'+S(practice?'practice':'starting')+'</p>'+
+  (warning?'<small class="replaceHint">'+esc(replace)+'</small>':'')+
+  '<button type="button" class="scanAlbum" aria-label="'+esc(album)+'" title="'+esc(album)+'">'+ic('Images',26)+'</button>'
+ const video=dlg.querySelector('video'),preview=dlg.querySelector('.livePreview'),status=dlg.querySelector('.scanStatus'),lens=dlg.querySelector('.lensInfo')
+ let armed=false,stream=null,timer=null,epoch=0,left='',right='',lastCode=0,partial=null,leftTextJob=null,reading=null,readAfter=0,held,press
+ const active=()=>dlg.open&&editing===state&&form.isConnected&&!document.hidden
+ function say(key){if(status.textContent!==S(key))status.textContent=S(key)}
+ function clearPartial(){clearTimeout(partial);partial=null}
+ function reset(){left='';right='';lastCode=0;clearPartial();leftTextJob?.cancel();leftTextJob=null}
+ function stop(){
+  epoch++;clearTimeout(timer);clearTimeout(held);press=null;reset()
+  scans?.close();scans=null;reading?.cancel();reading=null;canvas.width=canvas.height=1
+  stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null
+  if(armed){armed=false;try{window.PriceAndroid?.endLiveCamera?.()}catch{}}
  }
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
- const zoomButton=dlg.querySelector('.scanZoom'),light=dlg.querySelector('.scanLight');
- let scans=null,frames=0,started=0,zoom=1,crop=1,torch=false;
+ function cleanup(){
+  stop();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',dismiss)
+  if(state.cancelScan===cleanup)delete state.cancelScan
+ }
+ function dismiss(){cleanup();dlg.close();dlg.remove()}
+ function visibility(){if(document.hidden)dismiss()}
+ function finish(raw,job){
+  if(!active()){job?.cancel();return}
+  dismiss()
+  const previous=form.scannedFields
+  const result=fillInvoice(form,raw)
+  photoMessage(result)
+  if(job){
+   if(previous===form.scannedFields)job.cancel()
+   else completeReceipt(form,state,raw.qr,job)
+  }
+ }
+ function finishQR(qr){
+  if(!active()||!qr)return
+  let job=leftTextJob;leftTextJob=null
+  if(!job)try{job=paperJob(paperImage(video,crop))}catch{}
+  finish({qr},job)
+ }
+ function consume(codes){
+  const now=Date.now()
+  if(lastCode&&now-lastCode>15000){reset();say('frame')}
+  if(!codes.length)return
+  const ls=codes.filter(isInvoiceLeft),rs=codes.filter(s=>s.startsWith('**'))
+  reading?.cancel();reading=null;readAfter=performance.now()+1800
+  if(ls.length>1||rs.length>1||(!ls.length&&!rs.length)){reset();say('unsupported');return}
+  if(ls.length&&left&&ls[0]!==left)reset()
+  if(ls.length)left=ls[0]
+  if(rs.length)right=rs[0].slice(2)
+  lastCode=now
+  const combined=left?receiptPayload(left+right):null,info=readInvoiceQR(combined)
+  if(!info){if(left){reset();say('unsupported')}else say('right');return}
+  if(info.items.length||right||rs[0]==='**'){finishQR(combined);return}
+  // A valid left code is sufficient for the total. Allow a short interval
+  // for split item details, without ever making the user press Apply.
+  say('left')
+  if(!partial){
+   try{leftTextJob=paperJob(paperImage(video,crop))}catch{}
+   partial=setTimeout(()=>{if(active()&&left)finishQR(receiptPayload(left))},2600)
+  }
+ }
+ function tryPaper(ticket){
+  if(reading||left||right||performance.now()<readAfter)return
+  readAfter=performance.now()+2600
+  let job
+  try{job=paperJob(paperImage(video,crop))}catch{return}
+  reading=job;say('paper')
+  job.result.then(text=>{
+   if(ticket!==epoch||reading!==job||!active()||left||right)return
+   reading=null
+   const parsed=readSlip(text)
+   if(parsed?.total&&(parsed.day||parsed.number)&&!/https?:\/\//i.test(text.trim().slice(0,10))){
+    finish({text});return
+   }
+   readAfter=performance.now()+1450;say('closer')
+  })
+ }
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
+ let scans=null,frames=0,zoom=1,crop=1,torch=false,busy=false
  function cameraTrack(){return stream?.getVideoTracks?.()[0]}
  function capability(track){try{return track?.getCapabilities?.()||{}}catch{return {}}}
  async function tune(track,config){
-  if(!track?.applyConstraints)return false;
+  if(!track?.applyConstraints)return false
   try{await track.applyConstraints({advanced:[config]});return track===cameraTrack()}catch{return false}
  }
  function setFocus(){
-  const track=cameraTrack(),caps=capability(track);
-  if(caps.focusMode?.includes('continuous'))tune(track,{focusMode:'continuous'});
+  const track=cameraTrack(),caps=capability(track)
+  if(caps.focusMode?.includes('continuous'))tune(track,{focusMode:'continuous'})
  }
- function initCamera(){
-  const cap=capability(cameraTrack());
-  setFocus();zoom=crop=1;torch=false;zoomButton.textContent='1×';video.style.transform='';
-  light.hidden=!cap.torch;light.setAttribute('aria-pressed','false');
+ async function adjust(light){
+  if(!stream||busy)return
+  const track=cameraTrack(),caps=capability(track)
+  busy=true
+  try{
+   if(light){
+    if(caps.torch&&await tune(track,{torch:!torch}))torch=!torch
+   }else{
+    const want=zoom===1?2:1
+    if(caps.zoom&&caps.zoom.max>=want&&caps.zoom.min<=want)await tune(track,{zoom:want})
+    if(!active())return
+    const actual=track?.getSettings?.().zoom||1
+    crop=Math.max(1,want/actual);zoom=want;video.style.transform='scale('+crop+')';setFocus()
+   }
+   lens.hidden=zoom===1&&!torch;lens.textContent=(torch?'☀ ':'')+zoom+'×'
+  }finally{busy=false}
  }
- zoomButton.onclick=async()=>{
-  const ticket=epoch,track=cameraTrack(),caps=capability(track),want=zoom===1?2:1;
-  if(!stream||zoomButton.disabled)return;
-  zoomButton.disabled=true;
-  if(caps.zoom&&caps.zoom.max>=want&&caps.zoom.min<=want)await tune(track,{zoom:want});
-  if(ticket!==epoch)return;
-  zoomButton.disabled=false;
-  const actual=track?.getSettings?.().zoom||1;
-  crop=Math.max(1,want/actual);zoom=want;
-  zoomButton.textContent=want+'×';video.style.transform='scale('+crop+')';setFocus()
- };
- light.onclick=async()=>{
-  if(await tune(cameraTrack(),{torch:!torch})){
-   torch=!torch;light.setAttribute('aria-pressed',String(torch))
-  }
- };
+ preview.oncontextmenu=e=>e.preventDefault()
+ preview.onpointerdown=e=>{
+  clearTimeout(held);press=null
+  if(!e.isPrimary||e.button!==0||!stream)return
+  press=e;held=setTimeout(()=>{press=null;adjust(true)},550)
+ }
+ preview.onpointercancel=preview.onpointerleave=()=>{clearTimeout(held);press=null}
+ preview.onpointermove=e=>{if(press&&Math.hypot(press.clientX-e.clientX,press.clientY-e.clientY)>10)preview.onpointercancel()}
+ preview.onpointerup=e=>{clearTimeout(held);if(press?.pointerId===e.pointerId)adjust(false);press=null}
  async function tick(ticket){
   if(ticket!==epoch)return;
-  if(!active()||document.hidden){hide();return}
+  if(!active()){dismiss();return}
   const began=performance.now();
   if(video.readyState>=2&&video.videoWidth&&video.videoHeight){
    const engine=scans;
@@ -172,36 +279,33 @@ function scanDialog(){
      if(codes===null&&frames%2)codes=[];
      else codes=receiptFrameCodes(canvas);
     }
-    consume(codes);frames++;
-    if(ticket===epoch&&!lastCode&&!codes.length&&performance.now()-started>2800&&[S('seeking'),S('frame')].includes(status.textContent))say('closer')
+    consume(codes);frames++
+    if(ticket===epoch&&active()&&!codes.length)tryPaper(ticket)
    }catch{if(ticket===epoch){stop();say('denied')}return}
   }
   if(ticket===epoch&&active())timer=setTimeout(()=>tick(ticket),Math.max(24,115-(performance.now()-began)));
  }
  async function start(){
-  if(practice){dismiss();demoInvoice(form);return}
-  stop();reset();live.disabled=true;say('starting');
+  say('starting')
   const ticket=epoch;
   try{
    if(!navigator.mediaDevices?.getUserMedia)throw Error('camera unavailable');
    window.PriceAndroid?.beginLiveCamera?.();armed=true;
-   const media=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
+   const media=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},resizeMode:{ideal:'none'},width:{ideal:1920},height:{ideal:1920},frameRate:{ideal:30}}});
    if(ticket!==epoch||!active()||document.hidden){media.getTracks().forEach(t=>t.stop());return}
    stream=media;
-   for(const track of media.getTracks())track.addEventListener?.('ended',()=>{if(ticket===epoch&&active()){stop();reset();say('denied')}},{once:true});
+   for(const track of media.getTracks())track.addEventListener?.('ended',()=>{if(ticket===epoch&&active()){stop();say('denied')}},{once:true});
    video.srcObject=stream;preview.hidden=false;await video.play();
    if(ticket!==epoch||!active()||document.hidden){media.getTracks().forEach(t=>t.stop());return}
-   scans=invoiceEngine.session();started=performance.now();frames=0;initCamera();
-   say('seeking');live.disabled=false;live.innerHTML=ic('Camera')+S('restart');tick(ticket);
+   scans=invoiceEngine.session();readAfter=performance.now()+1100;setFocus()
+   say('frame');tick(ticket)
   }catch{if(ticket===epoch&&active()){stop();say('denied')}}
  }
- live.onclick=start;
- apply.onclick=()=>{if(selected&&active()){const payload=selected;dismiss();photoMessage(fillInvoice(form,{qr:payload}))}};
- dlg.querySelector('.scanClose').onclick=()=>dismiss();
- dlg.querySelector('.scanPhoto').onclick=()=>{dismiss();if(practice)demoInvoice(form);else choosePhotos('cam',true)};
- dlg.querySelector('.scanAlbum').onclick=()=>{dismiss();if(practice)demoInvoice(form);else choosePhotos('album',true)};
- dlg.addEventListener('cancel',e=>{e.stopPropagation();e.preventDefault();dismiss()});
- dlg.onclose=()=>{cleanup();dlg.remove()};
- document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',hide);
- state.cancelScan=cleanup;document.body.append(dlg);dlg.showModal();
+ dlg.querySelector('.scanClose').onclick=dismiss
+ dlg.querySelector('.scanAlbum').onclick=()=>{dismiss();if(practice)demoInvoice(form);else choosePhotos('album',true)}
+ dlg.addEventListener('cancel',e=>{e.stopPropagation();e.preventDefault();dismiss()})
+ dlg.onclose=()=>{cleanup();dlg.remove()}
+ document.addEventListener('visibilitychange',visibility);window.addEventListener('pagehide',dismiss)
+ state.cancelScan=cleanup;document.body.append(dlg);dlg.showModal()
+ if(!practice)start()
 }
