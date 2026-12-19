@@ -115,7 +115,7 @@ function fitLedgerHeader(){
 }
 window.addEventListener('resize',()=>{if(modal.open&&modal.classList.contains('ledgerMenu'))fitLedgerHeader()});
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.19 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.20 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
  lessonMenuButton()+installEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'),'ledgerMenu',ledgerHeader());fitLedgerHeader()}
 function pageTitle(){
@@ -176,7 +176,7 @@ function searchBox(){
 }
 function home(){
  const title=(date===today()?ui('今天 ','Today '):date.slice(0,4)!==today().slice(0,4)?date.slice(0,4)+ui(' 年 ',' / '):'')+showDay(date);
- return '<div class="columns"><section>'+
+ return '<div class="columns"><section'+(iPhoneEntry?' class="phoneHome"':'')+'>'+
  '<div class="bar day homeDate">'+homeDateButton(title)+quickBudget()+'</div>'+
  summary()+pageTitle()+'<div id="periodRecords"></div>'+
  '</section><aside class="desktop"><div class="panel">'+calendar()+'</div></aside></div>'
@@ -1553,6 +1553,166 @@ function bindRateDialog(form,panel){
  }
 }
 
+// Restrict these gestures and the picker to iPhone, including Home Screen mode.
+const iPhoneEntry=!window.PriceAndroid&&!/Android|iPad|iPod/i.test(navigator.userAgent)&&
+  (/\biPhone\b/i.test(navigator.userAgent)||navigator.platform==='iPhone');
+
+function phoneTimePicker(form,labels,part,opener){
+ if(document.querySelector('#entryTime[open],#entryCalendar[open]'))return;
+ const field=form.elements.time;
+ const num=v=>String(v).padStart(2,'0');
+ const analog=part===null;
+ // Stay in a local draft until Done. Date-only records stay date-only on cancel.
+ const values=(field.value||(analog?now().slice(11,16):'00:00')).split(':').map(Number);
+ const title=analog?opener.getAttribute('aria-label'):labels[part];
+ const sheet=document.createElement('dialog');
+ sheet.id='entryTime';sheet.className='phoneTime';sheet.setAttribute('aria-labelledby','clockTitle');
+ sheet.innerHTML='<div class="bar dlgtitle"><h2 id="clockTitle">'+ic('Clock3',21)+esc(title)+'</h2>'+
+  '<button type="button" class="icon stopTime" aria-label="'+ui('關閉','Close')+'">'+ic('X',21)+'</button></div>'+
+  '<div class="timeBody" dir="ltr"></div><div class="actions">'+
+  '<button type="button" class="muted clearTime">'+teach('清除時間|Clear time|清除时间|時刻を消去|시간 지우기')+'</button>'+
+  '<button type="button" class="save setTime">'+teach('完成|Done|完成|完了|완료')+'</button></div>';
+ const body=sheet.querySelector('.timeBody');
+ const stop=sheet.querySelector('.stopTime');
+ function finish(clear){
+   if(form.isConnected&&sheet.open){
+    form.manualTime=true;
+    field.value=clear?'':values.map(num).join(':');
+    field.dispatchEvent(new Event('change',{bubbles:true}))
+   }
+   sheet.close()
+ }
+ stop.onclick=()=>sheet.close();
+ sheet.querySelector('.clearTime').onclick=()=>finish(true);
+ sheet.querySelector('.setTime').onclick=()=>finish(false);
+ sheet.onclose=()=>{sheet.remove();if(opener.isConnected&&!document.querySelector('#entryTime[open],#entryCalendar[open]'))opener.focus({preventScroll:true})};
+ sheet.onclick=e=>{
+   if(e.target!==sheet)return;
+   const b=sheet.getBoundingClientRect();
+   if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)sheet.close()
+ };
+ document.body.append(sheet);
+ if(analog)phoneDial(body,values,labels,num);
+ else phoneWheel(body,values,labels,part,num);
+ sheet.showModal();
+ body.startPicker?.()
+}
+
+function phoneWheel(body,values,labels,part,num){
+ const count=part?60:24;
+ body.innerHTML='<div class="wheelWindow"><div tabindex="0" class="timeWheel" role="listbox" aria-label="'+esc(labels[part])+'">'+
+ Array.from({length:count},(_,n)=>'<div class="wheelValue" role="option" id="clockChoice'+n+'" data-n="'+n+'">'+num(n)+'</div>').join('')+'</div></div>';
+ const wheel=body.querySelector('.timeWheel'),items=[...wheel.children];
+ const clamp=n=>Math.min(count-1,Math.max(0,n));
+ const step=()=>items[0].offsetHeight;
+ function mark(n){
+   values[part]=n;
+   wheel.setAttribute('aria-activedescendant',items[n].id);
+   for(const [i,item] of items.entries())item.setAttribute('aria-selected',i===n?'true':'false')
+ }
+ function align(n){
+   const i=clamp(n);
+   wheel.scrollTop=step()*i;mark(i)
+ }
+ function read(){
+   const i=clamp(Math.round(wheel.scrollTop/step()));
+   if(values[part]!==i)mark(i)
+ }
+ wheel.onscroll=read;
+ wheel.onclick=e=>{const item=e.target.closest('[data-n]');if(item)align(+item.dataset.n)};
+ wheel.onkeydown=e=>{
+   const d={ArrowUp:-1,ArrowDown:1,PageUp:-5,PageDown:5,Home:-count,End:count}[e.key];
+   if(d){e.preventDefault();align(values[part]+d)}
+   if(e.key==='Enter'){e.preventDefault();body.parentElement.querySelector('.setTime').click()}
+ };
+ body.startPicker=()=>{
+   align(values[part]);
+   wheel.focus({preventScroll:true});
+   body.parentElement.querySelector('.setTime').addEventListener('click',read,true)
+ }
+}
+
+function phoneDial(body,values,labels,num){
+ const partButton=i=>'<button type="button" class="dialPart" data-part="'+i+'"></button>';
+ const ticks=Array.from({length:60},(_,i)=>'<path transform="rotate('+(6*i)+' 140 140)" d="M140 4v'+(i%5?3:7)+'"/>').join('');
+ body.innerHTML='<div class="dialReadout">'+partButton(0)+'<span>:</span>'+partButton(1)+'</div>'+
+ '<div class="clockFace" role="group"><svg aria-hidden="true" viewBox="0 0 280 280">'+ticks+
+ '<line class="timeHand" x1="140" y1="140" x2="140" y2="33"/><circle class="dialPin" cx="140" cy="140" r="5"/>'+
+ '<circle class="dialTip" cx="140" cy="33" r="5"/></svg>'+
+ Array.from({length:12},(_,i)=>{
+  const a=i*Math.PI/6;
+  return '<button type="button" data-position="'+i+'" style="left:'+(50+38*Math.sin(a))+'%;top:'+(50-38*Math.cos(a))+'%"></button>'
+ }).join('')+'</div>'+
+ '<div class="halfDay"><button type="button" data-half="0">00–11</button><button type="button" data-half="1">12–23</button></div>';
+ const face=body.querySelector('.clockFace'),hand=face.querySelector('.timeHand'),tip=face.querySelector('.dialTip');
+ const parts=[...body.querySelectorAll('[data-part]')],hours=[...body.querySelectorAll('[data-half]')],marks=[...face.querySelectorAll('[data-position]')];
+ let active=0;
+ const index=i=>active?5*i:i+12*Math.floor(values[0]/12);
+ function redraw(){
+   const angle=values[active]*(active?6:30);
+   const y=active&&values[1]%5?60:33;
+   hand.setAttribute('y2',y);tip.setAttribute('cy',y);
+   for(const el of [hand,tip])el.setAttribute('transform','rotate('+angle+' 140 140)');
+   face.setAttribute('aria-label',labels[active]);
+   for(const [i,btn] of parts.entries()){
+     btn.textContent=num(values[i]);btn.setAttribute('aria-pressed',String(active===i));
+     btn.setAttribute('aria-label',labels[i]+' '+num(values[i]))
+   }
+   for(const [i,btn] of hours.entries()){
+     btn.setAttribute('aria-pressed',String(Math.floor(values[0]/12)===i))
+   }
+   for(const [i,btn] of marks.entries()){
+     btn.textContent=num(index(i));btn.setAttribute('aria-pressed',String(index(i)===values[active]))
+   }
+ }
+ for(const [i,btn] of parts.entries()){
+   btn.onclick=()=>{active=i;redraw()};
+   btn.onkeydown=e=>{
+     if(!['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key))return;
+     e.preventDefault();active=i;
+     const count=i?60:24;
+     values[i]=(values[i]+count+(['ArrowUp','ArrowRight'].includes(e.key)?1:-1))%count;
+     redraw()
+   }
+ }
+ for(const [i,btn] of hours.entries())btn.onclick=()=>{active=0;values[0]=values[0]%12+i*12;redraw()};
+ for(const [i,btn] of marks.entries())btn.onclick=()=>{values[active]=index(i);active=1;redraw()};
+ // Tap a numeral for a 5-minute step, or drag the hand for single minutes.
+ let drag=null;
+ function adjust(e){
+   const r=face.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+   if(Math.hypot(x,y)<r.width*.14)return false;
+   const n=active?60:12,step=Math.round(Math.atan2(x,-y)*n/(2*Math.PI));
+   values[active]=(step+n)%n+(active?0:12*Math.floor(values[0]/12));
+   redraw();return true
+ }
+ face.onpointerdown=e=>{
+   if(drag||e.button!==0||!e.isPrimary)return;
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,was:values.slice(),moved:false};
+   if(!e.target.closest('button'))face.setPointerCapture(e.pointerId)
+ };
+ face.onpointermove=e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+   if(!drag.moved)face.setPointerCapture(e.pointerId);
+   drag.moved=true;adjust(e)
+ };
+ face.onpointerup=e=>{
+   if(!drag||drag.id!==e.pointerId)return;
+   if(drag.moved||!e.target.closest('button')){
+     if(adjust(e)||drag.moved){active=1;redraw()}
+   }
+   drag=null
+ };
+ face.onpointercancel=face.onlostpointercapture=e=>{
+   if(e.type==='lostpointercapture'&&e.target!==face)return;
+   if(!drag||drag.id!==e.pointerId)return;
+   [values[0],values[1]]=drag.was;drag=null;redraw()
+ };
+ redraw();
+ body.startPicker=()=>parts[0].focus({preventScroll:true})
+}
+
 function entryClock24(value){
  const hours=calText('小時（24 小時制）','Hour (24-hour)','小时（24 小时制）','時（24時間制）','시 (24시간)');
  const minutes=calText('分鐘','Minute','分钟','分','분');
@@ -1592,8 +1752,15 @@ function bindClock24(form){
    const active=dlg.querySelector('[aria-pressed=true]');
    active?.focus({preventScroll:true});active?.scrollIntoView({block:'nearest'});
  }
- h.onclick=()=>show(0);m.onclick=()=>show(1);
- form.querySelector('.entryClockIcon').onclick=h.onclick;
+ const clock=form.querySelector('.entryClockIcon');
+ if(iPhoneEntry){
+   clock.closest('.entryClock').classList.add('phoneClock');
+   for(const [opener,part] of [[clock,null],[h,0],[m,1]]){
+     opener.onclick=()=>phoneTimePicker(form,labels,part,opener)
+   }
+ }else{
+   h.onclick=()=>show(0);m.onclick=()=>show(1);clock.onclick=h.onclick
+ }
  time.addEventListener('change',()=>{sync();if(form.scannedFields)receiptTimeStatus(form,false)});
  form.elements.date.addEventListener('change',sync);sync()
 }
@@ -1812,8 +1979,19 @@ function attachTabSwipe(){
    if(!(e.target instanceof Element)||e.button!==0||!e.isPrimary||blocked())return;
    const rowPhoto=tab===0&&!detail&&e.target.closest('#periodRecords .rowPhotos');
    if(!practice?.step?.slide&&!rowPhoto&&e.target.closest(excluded))return;
+   const onHome=!practice&&tab===0&&!detail;
+   let days=onHome&&!!e.target.closest('#periodRecords');
+   if(iPhoneEntry&&onHome&&!days){
+     // Keep controls independent. Include the list title, gaps and spend summary only.
+     if(e.target.closest('button,a,input,select,label,[role=button],[data-act],.sortTools'))return;
+     const section=e.target.closest('.phoneHome');
+     if(section){
+       const overview=section.querySelector('.overview'),list=section.querySelector('#periodRecords');
+       days=!!(overview&&list&&e.clientY>=overview.getBoundingClientRect().top&&
+        e.clientY<list.getBoundingClientRect().top)
+     }
+   }
    if(animation)animation.cancel();
-   const days=!practice&&tab===0&&!detail&&!!e.target.closest('#periodRecords');
    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,from:tab,days,locked:false,shift:0,scroll:scrollY};
  }
  function move(e){
@@ -2991,7 +3169,7 @@ function lessons(){
  const price='#pricePlot'
  return [
  topic('MoveHorizontal','觸控練習|Touch basics|触控练习|タッチ操作|터치 연습',[
- step('#app','滑到記帳|Swipe to Budget|滑到记账|家計簿へ移動|가계부로 이동','在首頁清單上方**往右滑**，切換到記帳。|Swipe **right** above the Home list to open Budget.|在首页清单上方**往右滑**，切换到记账。|ホームの一覧より上で**右にスワイプ**して家計簿を開きます。|홈 목록 위에서 **오른쪽으로 밀어** 가계부를 엽니다.',()=>tab===2,{slide:true,motion:'right'}),
+ step('#app','滑到記帳|Swipe to Budget|滑到记账|家計簿へ移動|가계부로 이동',iPhoneEntry?'在清單下方的空白處**往右滑**，切換到記帳。|Swipe **right** in the blank space below the list for Budget.|在清单下方空白处**向右滑动**，切换到记账。|一覧の下の余白で**右にスワイプ**して家計簿を開きます。|목록 아래 빈 곳을 **오른쪽으로 밀어** 가계부를 여세요.':'在首頁清單上方**往右滑**，切換到記帳。|Swipe **right** above the Home list to open Budget.|在首页清单上方**往右滑**，切换到记账。|ホームの一覧より上で**右にスワイプ**して家計簿を開きます。|홈 목록 위에서 **오른쪽으로 밀어** 가계부를 엽니다.',()=>tab===2,{slide:true,motion:'right'}),
  step('#app','滑回首頁|Swipe home|滑回首页|ホームに戻る|홈으로 이동','換方向，沿箭頭**往左滑**回首頁。|Swipe **left** anywhere to return home.|在屏幕上**往左滑**再放开，回到首页。|画面を**左にスワイプ**してホームへ戻ります。|화면을 **왼쪽**으로 밀어 홈으로 돌아갑니다.',()=>tab===0,{slide:true,motion:'left'}),
  step('.calendarButton','選擇日期|Choose dates|选择日期|日付を選択|날짜 선택','點一下**日曆圖示**，打開日曆。|Tap the **calendar icon** to open the calendar.|点一下**日期**，打开日历。|**日付**をタップしてカレンダーを開きます。|**날짜**를 눌러 달력을 엽니다.',()=>!!$('#modal .rangePicker')),
  step(cell(a),'拖選多天|Drag across dates|拖选多天|期間を選択|여러 날짜 선택','按住 **A 日**，滑到 **B 日**再放開，選取三天。|Press **A**, slide to **B**, then lift to select three days.|按住 **A 日**，滑到 **B 日**再放开，选取三天。|**A 日**から **B 日**まで指を滑らせて離します。|**A일**부터 **B일**까지 끌고 손을 떼어 3일을 선택합니다.'.replaceAll('A',a).replaceAll('B',b),()=>date===day(a)&&homeEnd===day(b)&&!$('#modal .dragging'),{to:cell(b),motion:'dates'}),
@@ -3058,7 +3236,8 @@ function lessonMenu(){
 }
 function homeEntryManual(q){
  const items=[
-  [teach('切換日期|Change day|切换日期|日付の切り替え|날짜 전환'),teach('在首頁商品清單左滑看下一天，右滑看前一天。再點首頁回到今天。在清單外滑動可切換模式。|Swipe left on the Home list for the next day or right for the previous day. Tap Home again for today. Swipe outside the list to switch modes.|在首页商品清单左滑看下一天，右滑看前一天。再点首页回到今天。在清单外滑动可切换模式。|ホームの一覧で左にスワイプすると翌日、右で前日です。ホームをもう一度押すと今日に戻ります。一覧の外で画面を切り替えます。|홈 목록에서 왼쪽은 다음 날, 오른쪽은 전날입니다. 홈을 다시 누르면 오늘로 돌아갑니다. 목록 밖에서 밀면 화면이 바뀝니다.')],
+  ...(iPhoneEntry?[[teach('選擇時間|Choose time|选择时间|時刻を選択|시간 선택'),teach('點時鐘，在鐘面選小時和分鐘。也可以直接點時間欄的時或分，滑動滾輪後按「完成」。|Tap the clock to choose hours and minutes on the dial. Or tap either field, scroll the wheel, then tap Done.|点时钟，在钟面选择小时和分钟。也可以直接点时间栏的时或分，滑动滚轮后按「完成」。|時計をタップして文字盤で時と分を選びます。時または分を直接タップし、ホイールを動かして「完了」を押すこともできます。|시계를 눌러 시와 분을 선택하세요. 시 또는 분을 직접 눌러 휠을 움직인 다음 완료를 눌러도 됩니다.')]]:[]),
+  [teach('切換日期|Change day|切换日期|日付の切り替え|날짜 전환'),iPhoneEntry?teach('在首頁商品清單、標題留白或支出摘要左滑看下一天，右滑看前一天。再點首頁回到今天。在其他空白處滑動可切換模式。|Swipe left or right on the Home list, its heading or the spending summary to change days. Tap Home again for today. Swipe in other blank areas to change modes.|在首页商品清单、标题空白处或支出摘要左滑看下一天，右滑看前一天。再点首页回到今天。在其他空白处滑动可切换模式。|ホームの一覧、見出しの余白、支出額を左にスワイプすると翌日、右で前日です。ホームをもう一度押すと今日に戻ります。その他の余白で画面を切り替えます。|홈 목록이나 제목 여백, 지출 요약을 왼쪽으로 밀면 다음 날, 오른쪽은 전날입니다. 홈을 다시 누르면 오늘로 돌아갑니다. 다른 여백을 밀면 화면이 바뀝니다.'):teach('在首頁商品清單左滑看下一天，右滑看前一天。再點首頁回到今天。在清單外滑動可切換模式。|Swipe left on the Home list for the next day or right for the previous day. Tap Home again for today. Swipe outside the list to switch modes.|在首页商品清单左滑看下一天，右滑看前一天。再点首页回到今天。在清单外滑动可切换模式。|ホームの一覧で左にスワイプすると翌日、右で前日です。ホームをもう一度押すと今日に戻ります。一覧の外で画面を切り替えます。|홈 목록에서 왼쪽은 다음 날, 오른쪽은 전날입니다. 홈을 다시 누르면 오늘로 돌아갑니다. 목록 밖에서 밀면 화면이 바뀝니다.')],
   [ui('再記一筆','Add similar'),teach('長按商品，選「再記一筆」。整筆內容會帶入現在的日期與時間，儲存後才新增。|Hold an item and choose Add similar to copy the entire entry with the current date and time. Save to add it.|长按商品，选择「再记一笔」。整笔内容会带入当前日期和时间，保存后才新增。|商品を長押しし、同様の記録を追加すると、全品目が現在の日時で複製されます。保存して追加します。|상품을 길게 눌러 비슷한 기록을 추가하면 현재 날짜와 시간으로 모든 품목이 복사됩니다. 저장해야 추가됩니다.')]
  ];
  return items.filter(pair=>pair.join(' ').toLocaleLowerCase().includes(q)).map(([title,text])=>'<section><strong>'+esc(title)+'</strong><p>'+esc(text)+'</p></section>').join('')
@@ -3205,7 +3384,14 @@ function positionLesson(center){
    Object.assign(card.style,{left:(cw-card.offsetWidth)/2+'px',top:(top+10)+'px'})
    Object.assign(ring.style,{left:'0px',top:top+'px',width:cw+'px',height:h+'px'})
    ring.style.setProperty('--wide',Math.min(cw*.31,200)+'px')
-   ring.style.setProperty('--mid',Math.min(h-74,(h+ch)*.53)+'px')
+   let mid=Math.min(h-74,(h+ch)*.53)
+   if(iPhoneEntry)ring.classList.toggle('phoneDayGuide',tab===0)
+   if(iPhoneEntry&&tab===0){
+     const listBottom=$('.phoneHome #periodRecords')?.getBoundingClientRect().bottom
+     const navTop=Math.min($('nav')?.getBoundingClientRect().top??top+h,top+h)
+     if(navTop>listBottom)mid=(listBottom+navTop)/2-top
+   }
+   ring.style.setProperty('--mid',mid+'px')
    return
  }
  const confirmed=s.input&&s.input(el.value)
@@ -3810,7 +3996,7 @@ const {playButtonSound,playSwipeSound}=(()=>{
   return {playButtonSound:()=>play(),playSwipeSound:direction=>play(direction)};
 })();
 
-const pwaRelease='1.0.19'
+const pwaRelease='1.0.20'
 
 // Keep the date filter and budget independent of the inspection window.
 function bindSpendingGestures(){

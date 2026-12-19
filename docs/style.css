@@ -1135,3 +1135,38 @@ html{scroll-padding-top:calc(80px + env(safe-area-inset-top,0px))}
 #entryTime .clockOptions button[aria-pressed=true]{background:var(--mint);border-color:var(--pine);font-weight:700}
 #entryTime .dlgtitle{flex:none;margin-bottom:10px}
 
+/* iPhone only. The other clients keep the 1.0.19 picker and day-swipe area. */
+.phoneHome #periodRecords{min-height:124px}
+#entry .mediaControls .phoneClock .entryClockIcon{background:#e7f2e8;color:var(--pine);border-radius:10px;min-height:40px;max-width:40px;align-self:center;margin-left:2px}
+#entry .mediaControls .phoneClock .entryClockIcon svg{width:21px;height:21px}
+#entry .mediaControls .phoneClock .clockPart{font-size:1.04rem;font-weight:600}
+#entryTime.phoneTime{max-height:calc(100vh - 12px);max-height:calc(100dvh - max(12px,env(safe-area-inset-top)));padding-top:12px;overflow:auto;margin-inline:auto}
+.phoneTime .dlgtitle h2{display:flex;align-items:center;gap:8px;color:var(--pine)}
+.phoneTime .dlgtitle h2 svg{flex:none}
+.phoneTime .timeBody{flex:none;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;touch-action:pan-y pinch-zoom}
+.phoneTime .actions{margin-top:14px;flex:none}
+.phoneTime .actions button{padding:8px 10px}
+.phoneTime .actions .save{flex:1.4}
+.phoneTime .wheelWindow{--row:46px;position:relative;isolation:isolate;background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.phoneTime .wheelWindow:before{content:"";position:absolute;inset:calc(50% - var(--row)/2) 12px auto;height:var(--row);border-radius:12px;background:#dcefe4;pointer-events:none;z-index:-1}
+.phoneTime .timeWheel{height:calc(5 * var(--row));overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scrollbar-width:none;touch-action:pan-y;outline-offset:-3px;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.phoneTime .timeWheel::-webkit-scrollbar{display:none}
+.phoneTime .timeWheel:focus{outline:none}
+.phoneTime .timeWheel:focus-visible{outline:2px solid #5b8a7b;border-radius:17px}
+@media(max-height:660px){.coachFocus.phoneDayGuide.path .finger svg{transform:rotate(180deg)}}
+.phoneTime .timeWheel:before,.phoneTime .timeWheel:after{display:block;content:"";height:calc(2 * var(--row))}
+.phoneTime .wheelValue{display:flex;align-items:center;justify-content:center;height:var(--row);scroll-snap-align:center;font-size:1.33rem;line-height:1;color:var(--sub);cursor:pointer}
+.phoneTime .wheelValue[aria-selected=true]{font-size:1.63rem;font-weight:650;color:var(--pine)}
+.phoneTime .dialReadout,.phoneTime .halfDay{display:flex;justify-content:center;align-items:center;gap:9px}
+.phoneTime .dialReadout{font-size:1.75rem;line-height:1;font-weight:700}
+.phoneTime .dialPart,.phoneTime .halfDay button{border:1px solid var(--line);background:#fff;color:var(--sub);padding:4px 14px}
+.phoneTime .dialPart{min-width:78px;min-height:48px;font-size:1.8rem;line-height:1.15}
+.phoneTime .halfDay button{min-width:90px;min-height:42px}
+.phoneTime .dialPart[aria-pressed=true],.phoneTime .halfDay button[aria-pressed=true]{background:var(--mint);color:var(--pine);border-color:#a7c7b8}
+.phoneTime .clockFace{position:relative;width:min(100%,282px,46vh);width:min(100%,282px,46dvh);min-width:226px;aspect-ratio:1;margin:14px auto;border-radius:50%;background:#fff;border:1px solid var(--line);touch-action:none;-webkit-touch-callout:none}
+.phoneTime .clockFace svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--pine);stroke:#98afa1;stroke-width:1.55;stroke-linecap:round}
+.phoneTime .clockFace .timeHand{stroke:#287961;stroke-width:3.5}
+.phoneTime .clockFace .dialPin,.phoneTime .clockFace .dialTip{stroke:none;fill:var(--pine)}
+.phoneTime .clockFace [data-position]{position:absolute;transform:translate(-50%,-50%);font-size:1.05rem;width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;color:var(--ink);touch-action:none}
+.phoneTime .clockFace [aria-pressed=true]{color:#fff;background:var(--pine)}
+@media(max-height:610px){#entryTime.phoneTime{padding-top:7px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}.phoneTime .clockFace{margin:8px auto}.phoneTime .actions{margin-top:9px}}
