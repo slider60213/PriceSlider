@@ -115,7 +115,7 @@ function fitLedgerHeader(){
 }
 window.addEventListener('resize',()=>{if(modal.open&&modal.classList.contains('ledgerMenu'))fitLedgerHeader()});
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.13 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.18 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
  lessonMenuButton()+installEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'),'ledgerMenu',ledgerHeader());fitLedgerHeader()}
 function pageTitle(){
@@ -149,19 +149,27 @@ function summary(){
  button('homeBudget',ui('<span><small>可用餘額','<span><small>Available')+(b&&b.left<0?ui(' · 超支',' · Over'):'')+'</small><strong class="'+(b&&b.left<0?'bad':'')+'">'+balance+'</strong></span>'+ic('ChevronRight',18),'budgetLink')+
  (b?'<div class="limit">'+ui('<span>預算 ','<span>Budget ')+report.budgetText+ui(' · 已用 ',' · Used ')+report.spentText+'</span></div>':covering?button('openSaved',ui('查看 ','View ')+periodText(covering.start,covering.end)+ui(' 期間預算',' budget')+ic('ChevronRight',15),'linkedBudget',covering.key):'')+'</div>'
 }
+// Keep the item actions available to keyboard users without a second card button.
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.repeat||!(e.key==='ContextMenu'||(e.key==='F10'&&e.shiftKey)))return;
+ const item=e.target.closest?.('.compareRows .candidate .item');
+ if(!item)return;
+ e.preventDefault();groupBox(item.dataset.id)
+});
 function compareRow(r){
  const checked=selected.has(key(r)),stamp=r.at.slice(0,10).replaceAll('-','/');
- const title=esc(r.name),desc=[r.spec,r.shop||r.place].filter(Boolean).join(' · ');
+ const title=esc(r.name),desc=r.shop||r.place,spec=String(r.spec??'').trim();
  const subtitle=[stamp,r.at.slice(11,16)].filter(Boolean).join(' · ');
  const price=recordCash(r),original=originalCash(r);
  const caption=price!==original?original:r.qty>1?ui('單價','Unit price')+' × '+r.qty:ui('單價','Unit price');
  const check='<label class="tick"><input type="checkbox" data-pick="'+r.id+'" aria-label="'+ui('勾選 ','Select ')+esc([r.name,r.spec,subtitle].filter(Boolean).join(' '))+'" '+(checked?'checked':'')+'></label>';
  const picture=rowPhotos(r)||thumbnail(r);
  const name='<span class="grow"><strong>'+scoreBadge(r)+title+'</strong></span>';
- const meta=(desc?'<small class="compareStore">'+esc(desc)+'</small>':'')+'<small class="compareTime">'+esc(subtitle)+'</small>';
+ const time='<small class="compareTime">'+esc(subtitle)+'</small>';
+ const meta=(desc?'<small class="compareStore">'+esc(desc)+'</small>':'')+
+  (spec?'<span class="compareFoot">'+time+'<small class="compareSpec">'+esc(spec)+'</small></span>':time);
  const amount='<span class="amount">'+esc(price)+'</span><small class="compareUnit">'+esc(caption)+'</small>';
- const edit=ib('edit','Pencil',ui('編輯 ','Edit ')+r.name+' · '+stamp,r.id,'quick editPrior');
- return '<div class="row prior candidate'+(checked?' selected':'')+'" data-row="'+r.id+'">'+check+picture+button('single',name+amount+meta,'item',r.id)+edit+'</div>'
+ return '<div class="row prior candidate'+(checked?' selected':'')+'" data-row="'+r.id+'">'+check+picture+button('single',name+amount+meta,'item',r.id)+'</div>'
 }
 function searchBox(){
  return '<div class="search">'+ic('Search',21)+ui('<input type="search" id="query" placeholder="搜尋商品、商店或附註" aria-label="搜尋商品、商店或附註" value="','<input type="search" id="query" placeholder="Search items, stores or notes" aria-label="Search items, stores or notes" value="')+esc(term[tab])+'"></div>'
@@ -3757,7 +3765,7 @@ const {playButtonSound,playSwipeSound}=(()=>{
   return {playButtonSound:()=>play(),playSwipeSound:direction=>play(direction)};
 })();
 
-const pwaRelease='1.0.13'
+const pwaRelease='1.0.18'
 
 // Keep the date filter and budget independent of the inspection window.
 function bindSpendingGestures(){
