@@ -1153,7 +1153,7 @@ html{scroll-padding-top:calc(80px + env(safe-area-inset-top,0px))}
 .phoneTime .timeWheel::-webkit-scrollbar{display:none}
 .phoneTime .timeWheel:focus{outline:none}
 .phoneTime .timeWheel:focus-visible{outline:2px solid #5b8a7b;border-radius:17px}
-@media(max-height:660px){.coachFocus.phoneDayGuide.path .finger svg{transform:rotate(180deg)}}
+
 .phoneTime .timeWheel:before,.phoneTime .timeWheel:after{display:block;content:"";height:calc(2 * var(--row))}
 .phoneTime .wheelValue{display:flex;align-items:center;justify-content:center;height:var(--row);scroll-snap-align:center;font-size:1.33rem;line-height:1;color:var(--sub);cursor:pointer}
 .phoneTime .wheelValue[aria-selected=true]{font-size:1.63rem;font-weight:650;color:var(--pine)}
@@ -1170,3 +1170,7 @@ html{scroll-padding-top:calc(80px + env(safe-area-inset-top,0px))}
 .phoneTime .clockFace [data-position]{position:absolute;transform:translate(-50%,-50%);font-size:1.05rem;width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;color:var(--ink);touch-action:none}
 .phoneTime .clockFace [aria-pressed=true]{color:#fff;background:var(--pine)}
 @media(max-height:610px){#entryTime.phoneTime{padding-top:7px;padding-bottom:calc(9px + env(safe-area-inset-bottom))}.phoneTime .clockFace{margin:8px auto}.phoneTime .actions{margin-top:9px}}
+.coachFocus.fullSwipe.path .finger,.coachFocus.fullSwipe.path .rail{left:var(--swipe-x,50%)}
+.coachFocus.fullSwipe.dayGuideUp.path .finger svg{transform:rotate(180deg)}
+.trainingSwipe .pickBar+.blank>svg{visibility:hidden}
+.trainingSwipe .coachFocus.fullSwipe.path .finger svg{height:54px;width:44px;left:-19px}
