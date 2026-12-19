@@ -97,34 +97,17 @@ async function resetBook(){
 function closeBox(){endPhotoJob();modal.close();modal.innerHTML='';editing=null}
 function box(title,body,klass='',actions=''){modal.className=klass;modal.innerHTML='<div class="bar dlgtitle"><h2 id="dlgTitle">'+title+'</h2>'+actions+ib('close','X',ui('關閉','Close'))+'</div>'+body;modal.setAttribute('aria-labelledby','dlgTitle');if(!modal.open)modal.showModal();modal.scrollTop=0}
 function confirmBox(t,msg,action,label,id='',cl='danger'){box(t,'<p>'+msg+'</p><div class="actions">'+button('close',ui('取消','Cancel'),'muted')+button(action,label,cl,id)+'</div>')}
-function ledgerHeader(){
- return '<div class="ledgerActions">'+soundEntry()+feedbackHeader()+'</div>'
-}
-// Measure the actual translations and text scaling instead of assuming a device width.
-function fitLedgerHeader(){
- const head=modal.querySelector('.dlgtitle'),actions=head?.querySelector('.ledgerActions');
- if(!actions)return;
- const title=head.querySelector('h2'),close=head.querySelector('.icon');
- head.classList.remove('isCompact','isStacked','isNarrow');
- const fits=()=>title.offsetWidth+actions.offsetWidth+close.offsetWidth+2*parseFloat(getComputedStyle(head).columnGap)<=head.clientWidth;
- if(!fits())head.classList.add('isCompact');
- if(!fits()){
-   head.classList.add('isStacked');
-   if(actions.scrollWidth>head.clientWidth)head.classList.add('isNarrow')
- }
-}
-window.addEventListener('resize',()=>{if(modal.open&&modal.classList.contains('ledgerMenu'))fitLedgerHeader()});
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.21 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.23 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
  lessonMenuButton()+installEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
- button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'),'ledgerMenu',ledgerHeader());fitLedgerHeader()}
+ button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'),'ledgerMenu')}
 function pageTitle(){
  const title=detail?(detail.length===1?ui('單品歷史','Price history'):ui('多商品比價','Compare prices')):[ui('商品紀錄','Items'),ui('商品比價','Compare prices'),ui('收支狀況','Budget overview')][tab];
  return '<div class="bar title"><h1>'+title+'</h1>'+(detail?(tab===1&&detail.length>1?'':button('back',ic('ArrowLeft',18)+ui('返回','Back'),'muted')):tab===0?sortTools('home')+button('new',ic('Plus',26),'gold addRecord','',ui('新增紀錄','New entry')):'')+'</div>';
 }
 function render(top=true){
  if(tab!==1){if(filter){filter=0;selected.clear()}}
- const pages=[ui('首頁','Home'),ui('比價','Compare'),ui('記帳','Budget')];head.innerHTML='<div class="headwrap">'+ib('preferences','GlobePS',ui('語言與幣別','Language & currency'),'','globePS')+ui('<button type="button" class="brand" data-act="profiles" aria-label="Price Slider 開發者連結" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>','<button type="button" class="brand" data-act="profiles" aria-label="Price Slider Developer links" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>')+tabOrder.map(i=>button('tab',ic(['House','ChartNoAxesCombined','Wallet'][i])+pages[i],tab===i?'active':'',i)).join('')+'</nav><div class="tools">'+ib('menu','Ellipsis',ui('帳本選單','Ledger menu'))+'</div></div>';
+ const pages=[ui('首頁','Home'),ui('比價','Compare'),ui('記帳','Budget')];head.innerHTML='<div class="headwrap"><div class="tools leftTools">'+ib('preferences','GlobePS',ui('語言與幣別','Language & currency'),'','globePS')+soundEntry()+'</div>'+ui('<button type="button" class="brand" data-act="profiles" aria-label="Price Slider 開發者連結" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>','<button type="button" class="brand" data-act="profiles" aria-label="Price Slider Developer links" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>')+tabOrder.map(i=>button('tab',ic(['House','ChartNoAxesCombined','Wallet'][i])+pages[i],tab===i?'active':'',i)).join('')+'</nav><div class="tools rightTools">'+feedbackHeader()+ib('menu','Ellipsis',ui('帳本選單','Ledger menu'))+'</div></div>';
  markUpdate();
  app.innerHTML=(tab===0&&!detail?'':pageTitle())+
  (!detail&&tab===1?searchBox()+compareFilters():'')+
@@ -957,7 +940,7 @@ function priceBack(){const scan=$('#invoiceDialog[open]');if(practice){endPracti
  if(modal.open){if(modal.querySelector('.savedBag[aria-expanded=true]'))resetRangeTools(modal.querySelector('.rangePicker'));else if(modal.querySelector('[aria-expanded=true]'))document.activeElement.blur();else closeBox();return true}
  if(detail){detail=null;render();return true}
  if(term[tab]){term[tab]='';selected.clear();render();return true}
- if(tab!==0){tab=0;render();return true}
+ if(tab!==0){switchTab(0);return true}
  return false
 }
 function account(){
@@ -1007,7 +990,7 @@ document.addEventListener('click',async e=>{
  if(Date.now()<blockUntil&&e.target.closest('[data-row]'))return;
  let b=e.target.closest('[data-act]');if(!b)return;let {act:a,id}=b.dataset;
  switch(a){
- case 'tab':if(tab===0&&+id===0&&!detail)applyHome(today());else switchTab(+id);break;
+ case 'tab':switchTab(+id);break;
  case 'preferences':preferencesBox();break;
  case 'menu':toolsMenu();break;
  case 'feedback':openFeedback();break;
@@ -1955,6 +1938,11 @@ const tabOrder=[2,0,1];
 let pendingBudget=null;
 function switchTab(next){
  if(!tabOrder.includes(next))return;
+ // Resolve the local day on entry without changing Budget's selected period.
+ if(next===0){
+   date=homeEnd=today();
+   month=date.slice(0,7)
+ }
  tab=next;detail=null;render()
 }
 
@@ -3168,7 +3156,7 @@ function lessons(){
  step('#app','滑到昨天|Swipe to yesterday|滑到昨天|昨日に移動|어제로 이동','在首頁**往右滑**，查看昨天。|Swipe **right** on Home to see yesterday.|在首页**向右滑**，查看昨天。|ホームで**右にスワイプ**して昨日を表示します。|홈에서 **오른쪽으로 밀어** 어제를 확인하세요.',()=>tab===0&&date===plus(today(),-1),{slide:true,motion:'right'}),
  step('#app','滑回今天|Swipe to today|滑回今天|今日に戻る|오늘로 돌아가기','**往左滑**一天，回到今天。|Swipe **left** one day to return to today.|**向左滑**一天，回到今天。|**左にスワイプ**して今日に戻ります。|**왼쪽으로 밀어** 오늘로 돌아오세요.',()=>tab===0&&date===today(),{slide:true,motion:'left'}),
  step('#app','滑到比價|Swipe to Compare|滑到比价|比較に移動|가격 비교로 이동','在今天再**往左滑**，開啟比價。|On today, swipe **left** again to open Compare.|在今天再**向左滑**，打开比价。|今日からさらに**左にスワイプ**して比較を開きます。|오늘에서 한 번 더 **왼쪽으로 밀어** 가격 비교를 여세요.',()=>tab===1,{slide:true,motion:'left'}),
- step('#app','滑回首頁|Swipe home|滑回首页|ホームに戻る|홈으로 이동','從比價**往右滑**，回到首頁。|Swipe **right** from Compare to return Home.|从比价**向右滑**，回到首页。|比較で**右にスワイプ**してホームへ戻ります。|가격 비교에서 **오른쪽으로 밀어** 홈으로 돌아오세요.',()=>tab===0,{slide:true,motion:'right'}),
+ step('#app','滑回首頁|Swipe home|滑回首页|ホームに戻る|홈으로 이동','從比價**往右滑**，回首頁看今天。|Swipe **right** from Compare to see today on Home.|从比价**向右滑**，回首页看今天。|比較で**右にスワイプ**してホームで今日を表示します。|가격 비교에서 **오른쪽으로 밀어** 홈에서 오늘을 확인하세요.',()=>tab===0,{slide:true,motion:'right'}),
  step('.calendarButton','選擇日期|Choose dates|选择日期|日付を選択|날짜 선택','點一下**日曆圖示**，打開日曆。|Tap the **calendar icon** to open the calendar.|点一下**日期**，打开日历。|**日付**をタップしてカレンダーを開きます。|**날짜**를 눌러 달력을 엽니다.',()=>!!$('#modal .rangePicker')),
  step(cell(a),'拖選多天|Drag across dates|拖选多天|期間を選択|여러 날짜 선택','按住 **A 日**，滑到 **B 日**再放開，選取三天。|Press **A**, slide to **B**, then lift to select three days.|按住 **A 日**，滑到 **B 日**再放开，选取三天。|**A 日**から **B 日**まで指を滑らせて離します。|**A일**부터 **B일**까지 끌고 손을 떼어 3일을 선택합니다.'.replaceAll('A',a).replaceAll('B',b),()=>date===day(a)&&homeEnd===day(b)&&!$('#modal .dragging'),{to:cell(b),motion:'dates'}),
  step('#modal .savedBag','區間預算|Range budget|区间预算|期間の予算|기간 예산 설정','點日期左邊的**灰色錢袋**，設定這三天的預算。|Tap the **gray bag** left of the dates to budget for three days.|点日期左边的**灰色钱袋**，设置三天预算。|日付の左の**灰色の袋**で3日間の予算を設定します。|날짜 왼쪽 **회색 돈주머니**를 눌러 3일 예산을 정해요.',()=>!!$('#modal .rangeBudget')),
@@ -3234,8 +3222,10 @@ function lessonMenu(){
 }
 function homeEntryManual(q){
  const items=[
+  [feedbackLabel(),teach('點右上角「⋯」左邊的對話框圖示查看進度。點表格上方「＋ 新增意見反饋」即可填寫。|Tap the speech bubble beside ⋯ to view progress. Tap “＋ 新增意見反饋” at the top of the sheet to send feedback.|点右上角「⋯」左边的对话框图标查看进度。点表格上方「＋ 新增意見反饋」即可填写。|右上の「⋯」の左にある吹き出しで進捗を確認できます。表の上部の「＋ 新增意見反饋」から送信できます。|오른쪽 위 ⋯ 왼쪽의 말풍선을 눌러 진행 상황을 확인하세요. 표 위의 ‘＋ 新增意見反饋’를 누르면 의견을 보낼 수 있습니다.')],
+  [teach('音效|Sound|音效|効果音|효과음'),teach('點左上角地球旁的喇叭，開關輕點與翻頁音效。|Tap the speaker beside the globe to turn tap and swipe sounds on or off.|点左上角地球旁的喇叭，开关轻点与翻页音效。|左上の地球の横のスピーカーでタップ音とスワイプ音を切り替えます。|왼쪽 위 지구본 옆 스피커로 탭과 스와이프 소리를 켜거나 끕니다.')],
   ...(iPhoneEntry?[[teach('選擇時間|Choose time|选择时间|時刻を選択|시간 선택'),teach('點時鐘，在鐘面選小時和分鐘。也可以直接點時間欄的時或分，滑動滾輪後按「完成」。|Tap the clock to choose hours and minutes on the dial. Or tap either field, scroll the wheel, then tap Done.|点时钟，在钟面选择小时和分钟。也可以直接点时间栏的时或分，滑动滚轮后按「完成」。|時計をタップして文字盤で時と分を選びます。時または分を直接タップし、ホイールを動かして「完了」を押すこともできます。|시계를 눌러 시와 분을 선택하세요. 시 또는 분을 직접 눌러 휠을 움직인 다음 완료를 눌러도 됩니다.')]]:[]),
-  [teach('切換日期|Change day|切换日期|日付の切り替え|날짜 전환'),teach('首頁右滑看前一天，左滑看下一天。到七天前再右滑進入記帳，到今天再左滑進入比價。再點首頁回今天，其他日期可用日曆選擇。|On Home, swipe right for the previous day or left for the next. Swipe right again at seven days ago for Budget, or left again at today for Compare. Tap Home again for today. Use the calendar for other dates.|首页右滑看前一天，左滑看下一天。到七天前再右滑进入记账，到今天再左滑进入比价。再点首页回今天，其他日期可用日历选择。|ホームで右にスワイプすると前日、左で翌日です。7日前からさらに右で家計簿、今日からさらに左で比較に移動します。ホームを再度タップすると今日に戻ります。他の日付はカレンダーで選べます。|홈에서 오른쪽으로 밀면 전날, 왼쪽으로 밀면 다음 날입니다. 7일 전에서 한 번 더 오른쪽으로 밀면 가계부, 오늘에서 한 번 더 왼쪽으로 밀면 가격 비교가 열립니다. 홈을 다시 누르면 오늘로 돌아갑니다. 다른 날짜는 달력에서 선택하세요.')],
+  [teach('切換日期|Change day|切换日期|日付の切り替え|날짜 전환'),teach('首頁右滑看前一天，左滑看下一天。到七天前再右滑進入記帳，到今天再左滑進入比價。點「首頁」或從記帳、比價滑回首頁，都會顯示今天。其他日期可用日曆選擇。|On Home, swipe right for the previous day or left for the next. Swipe right again at seven days ago for Budget, or left again at today for Compare. Tap Home or swipe back from Budget or Compare to see today. Use the calendar for other dates.|首页右滑看前一天，左滑看下一天。到七天前再右滑进入记账，到今天再左滑进入比价。点「首页」或从记账、比价滑回首页，都会显示今天。其他日期可用日历选择。|ホームで右にスワイプすると前日、左で翌日です。7日前からさらに右で家計簿、今日からさらに左で比較に移動します。ホームをタップするか、家計簿や比較からスワイプで戻ると今日が表示されます。他の日付はカレンダーで選べます。|홈에서 오른쪽으로 밀면 전날, 왼쪽으로 밀면 다음 날입니다. 7일 전에서 한 번 더 오른쪽으로 밀면 가계부, 오늘에서 한 번 더 왼쪽으로 밀면 가격 비교가 열립니다. 홈을 누르거나 가계부 또는 가격 비교에서 밀어 홈으로 돌아오면 오늘이 표시됩니다. 다른 날짜는 달력에서 선택하세요.')],
   [ui('再記一筆','Add similar'),teach('長按商品，選「再記一筆」。整筆內容會帶入現在的日期與時間，儲存後才新增。|Hold an item and choose Add similar to copy the entire entry with the current date and time. Save to add it.|长按商品，选择「再记一笔」。整笔内容会带入当前日期和时间，保存后才新增。|商品を長押しし、同様の記録を追加すると、全品目が現在の日時で複製されます。保存して追加します。|상품을 길게 눌러 비슷한 기록을 추가하면 현재 날짜와 시간으로 모든 품목이 복사됩니다. 저장해야 추가됩니다.')]
  ];
  return items.filter(pair=>pair.join(' ').toLocaleLowerCase().includes(q)).map(([title,text])=>'<section><strong>'+esc(title)+'</strong><p>'+esc(text)+'</p></section>').join('')
@@ -3868,13 +3858,13 @@ function soundName(){
 }
 function soundEntry(){
  const name=esc(soundName())
- return '<button type="button" class="soundButton" title="'+name+'" aria-label="'+name+'" data-act="clickSound" aria-pressed="'+clickEnabled+'">'+soundLabel()+'</button>'
+ return '<button type="button" class="icon soundButton" title="'+name+'" aria-label="'+name+'" data-act="clickSound" aria-pressed="'+clickEnabled+'">'+soundLabel()+'</button>'
 }
 function toggleClickSound(){
  clickEnabled=!clickEnabled
  try{localStorage.setItem(soundKey,clickEnabled?'on':'off')}catch{}
- const b=modal.querySelector('[data-act=clickSound]')
- if(b){b.innerHTML=soundLabel();b.setAttribute('aria-pressed',String(clickEnabled));b.title=soundName();b.setAttribute('aria-label',soundName());fitLedgerHeader()}
+ const b=head.querySelector('[data-act=clickSound]')
+ if(b){b.innerHTML=soundLabel();b.setAttribute('aria-pressed',String(clickEnabled));b.title=soundName();b.setAttribute('aria-label',soundName())}
  if(clickEnabled)playButtonSound()
 }
 // One sound per completed tap, including non-interactive content and blank space.
@@ -4002,7 +3992,7 @@ const {playButtonSound,playSwipeSound}=(()=>{
   return {playButtonSound:()=>play(),playSwipeSound:direction=>play(direction)};
 })();
 
-const pwaRelease='1.0.21'
+const pwaRelease='1.0.23'
 
 // Keep the date filter and budget independent of the inspection window.
 function bindSpendingGestures(){
