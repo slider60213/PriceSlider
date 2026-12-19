@@ -1113,3 +1113,25 @@ body:not(.learning) #modal.entry[open]{max-height:min(92dvh,calc(var(--entryH,10
 #pinMap .actions button:disabled{opacity:.52}
 
 #entry>.bookConflict{flex:none;line-height:1.36;font-size:.9rem;color:#783420;background:#ffede0;padding:8px 10px;border-radius:10px;margin-top:6px;max-height:20vh;overflow:auto}
+
+/* Keep the existing mobile bottom nav fixed to the viewport. */
+#header{position:-webkit-sticky;position:sticky;top:0;z-index:10;padding-top:env(safe-area-inset-top,0px);background-color:#fff5d8;-webkit-backdrop-filter:none;backdrop-filter:none}
+html{scroll-padding-top:calc(80px + env(safe-area-inset-top,0px))}
+@media(max-width:760px){#header{background-color:var(--cream)}html{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px))}}
+#periodRecords{min-height:100px;touch-action:pan-y pinch-zoom}
+#entry .mediaControls button.entryDate{display:flex;justify-content:flex-start;gap:5px;white-space:nowrap;box-shadow:none;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:.96rem;font-weight:450;padding-block:0;min-height:46px}
+#entry .mediaControls button.entryDate svg{flex:none;color:#276454}
+#entry .mediaControls .entryClock{justify-content:flex-end;gap:4px;padding-inline:0 4px}
+#entry .mediaControls .entryClock .entryClockIcon{margin:0 auto 0 0;min-width:32px;width:36px;flex:0 1 40px}
+#entry .mediaControls .entryClock :is(select,.clockPart){flex:0 1 44px;min-width:34px;width:44px;height:44px;padding:0;text-align:center;text-align-last:center;font-size:.97rem;line-height:1.2;font-variant-numeric:tabular-nums}
+@media(max-width:380px){#entry .mediaControls button.entryDate{font-size:.88rem;gap:4px;padding-inline:6px}#entry .mediaControls .entryClock{gap:3px;padding-right:2px}}
+
+#entry .entryClock .clockPart{background:transparent;color:var(--ink);font-weight:500;box-shadow:none;border:0;border-radius:7px}
+#entry .entryClock .clockPart:active{background:var(--mint)}
+#entryTime{max-height:75vh;max-height:75dvh;max-width:min(100%,420px);overflow:hidden}
+#entryTime[open]{display:flex;flex-direction:column}
+#entryTime .clockOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:6px;overflow-y:auto;overscroll-behavior:contain;padding:3px;min-height:0}
+#entryTime .clockOptions button{background:white;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0;font-variant-numeric:tabular-nums;color:var(--ink)}
+#entryTime .clockOptions button[aria-pressed=true]{background:var(--mint);border-color:var(--pine);font-weight:700}
+#entryTime .dlgtitle{flex:none;margin-bottom:10px}
+

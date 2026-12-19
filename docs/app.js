@@ -115,7 +115,7 @@ function fitLedgerHeader(){
 }
 window.addEventListener('resize',()=>{if(modal.open&&modal.classList.contains('ledgerMenu'))fitLedgerHeader()});
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.18 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.19 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
  lessonMenuButton()+installEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'),'ledgerMenu',ledgerHeader());fitLedgerHeader()}
 function pageTitle(){
@@ -218,13 +218,19 @@ function fitEntryViewport(){
 for(const target of [window,window.visualViewport])target?.addEventListener('resize',fitEntryViewport)
 window.visualViewport?.addEventListener('scroll',fitEntryViewport)
 function editor(id,copy=false){
- const chosen=data.records.find(x=>x.id===id),original=chosen&&!copy?receiptOf(chosen):[],r=original[0]||chosen,newDay=tab===0&&!inHome(today())?homeEnd:today(),a=(!copy&&r?.at)||newDay+now().slice(10);
- const val=copy?{...r,qty:1,bought:false,note:''}:r||{name:term[tab].trim().slice(0,80),price:null,spec:'',shop:'',place:'',note:'',qty:1,bought:false,photo:''};
- editing={id:copy?'':id,photos:pictures(val),busy:false};
+ const chosen=data.records.find(x=>x.id===id);
+ if(copy&&!chosen)return;
+ const source=chosen?receiptOf(chosen):[],r=source[0];
+ // New rows intentionally carry only editable line values. The editor allocates IDs at save time.
+ const original=copy?[]:source;
+ const lines=copy?source.map(({name,spec,qty,price,fx,rating})=>({name,spec,qty,price,fx,rating})):source;
+ const stamp=now(),a=copy?stamp:r?.at||(tab===0&&!inHome(stamp.slice(0,10))?homeEnd+stamp.slice(10):stamp);
+ const val=r||{name:term[tab].trim().slice(0,80),price:null,spec:'',shop:'',place:'',note:'',qty:1,bought:true,photo:''};
+ editing={id:copy?'':id,copy,photos:pictures(val),busy:false};
 
  box((r&&!copy?ui('編輯紀錄','Edit entry'):ui('新增紀錄','New entry')),'<form id="entry" autocomplete="off"><div class="entryScroll">'+
  '<div class="media"><div id="preview"></div><div class="mediaControls">'+
- '<label class="stamp">'+ic('CalendarDays',18)+ui('<input aria-label="日期" type="date" name="date" min="1000-01-01" max="9999-12-31" required value="','<input aria-label="Date" type="date" name="date" min="1000-01-01" max="9999-12-31" required value="')+a.slice(0,10)+'"></label>'+entryClock24(a.slice(11))+'</div></div>'+
+ '<input type="hidden" name="date" value="'+esc(a.slice(0,10))+'"><button type="button" class="stamp entryDate" aria-haspopup="dialog">'+ic('CalendarDays',18)+'<span></span></button>'+entryClock24(a.slice(11))+'</div></div>'+
  '<input type="file" id="cam" hidden accept="image/*" capture="environment"><input type="file" id="album" multiple hidden accept="image/*"><div id="meta" role="status" aria-live="polite"></div>'+
  '<div class="fields">'+field(ui('商品名稱','Item name'),'product',val.name,ui('例：牧場鮮奶','e.g. Fresh milk'),'required maxlength="80"')+field(ui('規格','Size'),'spec',val.spec,ui('例：936 mL','e.g. 936 mL'),'maxlength="60"')+
  priceControl(val,!r)+
@@ -233,7 +239,10 @@ function editor(id,copy=false){
  field(ui('附註','Notes'),'note',val.note,ui('例：第二瓶同價','e.g. Two for one'),'maxlength="1000"')+
  '<div class="bar cost"><label class="boughtTick"><input type="checkbox" name="bought" '+(val.bought?'checked':'')+ui('> 已購買</label><strong id="cost"></strong></div>','> Bought</label><strong id="cost"></strong></div>')+
  '</div><div class="actions">'+(r&&!copy?ib(r.receipt?'askReceipt':'askDelete','Trash2',r.receipt?merchantText('deleteAll'):ui('刪除紀錄','Delete entry'),id,'bad'):button('close',ui('取消','Cancel'),'muted'))+'<button type="submit" class="save">'+(r&&!copy?ui('儲存變更','Save changes'):ui('儲存紀錄','Save entry'))+'</button></div></form>','entry');
- let form=$('#entry'),f=form.elements;fitEntryViewport();form.manualTime=!!(!copy&&r&&f.time.value);bindClock24(form);bindEntryCalendar(form);preview();bindBasket(form,original,chosen);const amountForRecord=attachFx(form,val,copy);setupSuggestions(form);bindLocation(form,val);
+ let form=$('#entry'),f=form.elements;fitEntryViewport();
+ // A copied invoice reference is text, not a purchase identity for the new date.
+ form.memoNumbers=(copy||r?.invoiceNoteOnly===true)?receiptLegacyNumbers(val.note):[];
+ form.manualTime=!!(r&&f.time.value);bindClock24(form);bindEntryCalendar(form);preview();bindBasket(form,lines,copy?null:chosen);const amountForRecord=attachFx(form,val,copy);setupSuggestions(form);bindLocation(form,val);
 
  form.onsubmit=async e=>{e.preventDefault();if(!editing||editing.busy)return;
  const purchase=assemblePurchase(form,original,amountForRecord);if(!purchase)return;const {rec,v}=purchase;
@@ -261,7 +270,7 @@ function editThumbnails(photos){
     button('dropPhoto','<span>'+ic('X',16)+'</span>','dropPhoto',String(i),remove.replace('%',String(i+1)))+'</div>').join('')+'</div>'
 }
 function removeDraftPhoto(index){
- if(!editing?.id||editing.busy||!Number.isInteger(index)||index<0||index>=editing.photos.length)return
+ if(!(editing?.id||editing?.copy)||editing.busy||!Number.isInteger(index)||index<0||index>=editing.photos.length)return
  const strip=$('#preview .editTiles'),x=strip?.scrollLeft||0
  editing.photos.splice(index,1)
  preview()
@@ -276,7 +285,7 @@ function preview(){
  frame.setAttribute('aria-label',count?ui('商品照片預覽','Photo preview'):ui('加入商品照片','Add photos'));
  const size=count?21:26;
  const canScan=!editing.id&&(!practice||practice.id===5);
- frame.innerHTML=(count&&editing.id?editThumbnails(photos):count?button('showPhotos',mosaic(photos),'photoGrid','',ui('瀏覽 ','View  ')+count+ui(' 張照片','  photos')):'')+
+ frame.innerHTML=(count&&(editing.id||editing.copy)?editThumbnails(photos):count?button('showPhotos',mosaic(photos),'photoGrid','',ui('瀏覽 ','View  ')+count+ui(' 張照片','  photos')):'')+
     button('cam',canScan?cameraMark(size):ic('Camera',size),'photoSource'+(canScan?' scanBtn':''),'',canScan?scanWord():ui('拍照','Camera'))+
     button('album',ic('Images',size),'photoSource','',count?ui('從相簿追加照片','Add from library'):ui('從相簿選擇','Photo library'));
  for(const b of frame.querySelectorAll("button"))b.disabled=!!editing.busy;
@@ -942,7 +951,7 @@ const comparison=(()=>{
 
 function priceBack(){const scan=$('#invoiceDialog[open]');if(practice){endPractice();return true}if(scan){scan.close();return true}
  const fx=document.querySelector('#fxPanel[open]');if(fx){fx.close();return true}
- const child=document.querySelector('#entryCalendar[open]');if(child){child.close();return true}
+ const child=document.querySelector('#entryCalendar[open],#entryTime[open]');if(child){child.close();return true}
  if(document.querySelector('#pinMap[open]')){document.querySelector('#pinMap').close();return true}
  if(photoViewer){photoViewer.dismiss();return true}
  if(modal.open){if(modal.querySelector('.savedBag[aria-expanded=true]'))resetRangeTools(modal.querySelector('.rangePicker'));else if(modal.querySelector('[aria-expanded=true]'))document.activeElement.blur();else closeBox();return true}
@@ -998,7 +1007,7 @@ document.addEventListener('click',async e=>{
  if(Date.now()<blockUntil&&e.target.closest('[data-row]'))return;
  let b=e.target.closest('[data-act]');if(!b)return;let {act:a,id}=b.dataset;
  switch(a){
- case 'tab':switchTab(+id);break;
+ case 'tab':if(tab===0&&+id===0&&!detail)applyHome(today());else switchTab(+id);break;
  case 'preferences':preferencesBox();break;
  case 'menu':toolsMenu();break;
  case 'feedback':openFeedback();break;
@@ -1184,15 +1193,14 @@ function openCalendar(kind,field){
  dlg.showModal()
 }
 function bindEntryCalendar(form){
- const input=form.elements.date,label=input.closest('.stamp');
- const display=document.createElement('span');
- label.classList.add('entryDate');
- display.setAttribute('aria-hidden','true');label.append(display);
- const reflect=()=>display.textContent=input.value.replaceAll('-','/');
+ const input=form.elements.date,trigger=form.querySelector('.entryDate');
+ const reflect=()=>{
+  const value=input.value.replaceAll('-','/');
+  trigger.querySelector('span').textContent=value;
+  trigger.setAttribute('aria-label',ui('日期','Date')+' '+value);
+ };
  input.addEventListener('change',reflect);input.addEventListener('input',reflect);reflect();
- input.setAttribute('aria-haspopup','dialog');
- label.onclick=e=>{e.preventDefault();openCalendar('entry',input)};
- input.onkeydown=e=>{if(['Enter',' ','ArrowDown'].includes(e.key)){e.preventDefault();openCalendar('entry',input)}}
+ trigger.onclick=()=>{if(!document.querySelector('#entryCalendar[open]'))openCalendar('entry',input)};
 }
 function drawMonth(p,m){
  const state=p.dataset;
@@ -1548,37 +1556,46 @@ function bindRateDialog(form,panel){
 function entryClock24(value){
  const hours=calText('小時（24 小時制）','Hour (24-hour)','小时（24 小时制）','時（24時間制）','시 (24시간)');
  const minutes=calText('分鐘','Minute','分钟','分','분');
- const part=(id,count,label)=>{
-   let options='<option value="">--</option>';
-   for(let i=0;i<count;i++){
-     const v=String(i).padStart(2,'0');
-     options+='<option value="'+v+'">'+v+'</option>'
-   }
-   return '<select id="'+id+'" aria-label="'+label+'">'+options+'</select>'
- };
- return '<div class="stamp entryClock" dir="ltr">'+'<label class="entryClockIcon">'+ic('Clock3',18)+'<input type="time" aria-label="'+teach('選擇時間|Choose time|选择时间|時刻を選択|시간 선택')+'"></label>'+
-  '<input type="hidden" name="time" value="'+esc(value.slice(0,5))+'">'+part('clockHour',24,hours)+
-  '<span aria-hidden="true">:</span>'+part('clockMinute',60,minutes)+'</div>'
+ const part=(id,label)=>'<button type="button" class="clockPart" id="'+id+'" aria-label="'+esc(label)+'" aria-haspopup="dialog"></button>';
+ return '<div class="stamp entryClock" dir="ltr"><button type="button" class="entryClockIcon" aria-haspopup="dialog" aria-label="'+teach('選擇時間|Choose time|选择时间|時刻を選択|시간 선택')+'">'+ic('Clock3',18)+'</button>'+
+  '<input type="hidden" name="time" value="'+esc(value.slice(0,5))+'">'+part('clockHour',hours)+
+  '<span aria-hidden="true">:</span>'+part('clockMinute',minutes)+'</div>'
 }
 function bindClock24(form){
  const time=form.elements.time,h=form.querySelector('#clockHour'),m=form.querySelector('#clockMinute');
- const picker=form.querySelector('.entryClockIcon input')
- picker.onchange=()=>{form.manualTime=true;time.value=picker.value;time.dispatchEvent(new Event('change',{bubbles:true}))}
- const sync=()=>{
-   picker.value=time.value
-   h.value=time.value.slice(0,2);m.value=time.value.slice(3,5)
- };
- const write=e=>{
-   // Clearing either part keeps date-only records possible.
-   form.manualTime=true
-   time.value=e.target.value?(h.value||'00')+':'+(m.value||'00'):'';
-   time.dispatchEvent(new Event('change',{bubbles:true}))
- };
- h.onchange=m.onchange=write;
+ const labels=[h,m].map(el=>el.getAttribute('aria-label'));
+ function sync(){
+   [h,m].forEach((el,i)=>{
+     const text=time.value.slice(i*3,i*3+2)||'--';
+     el.textContent=text;el.value=text==='--'?'':text;
+     el.setAttribute('aria-label',labels[i]+' '+text);
+   });
+ }
+ function show(part){
+   if(document.querySelector('#entryTime[open]'))return;
+   const dlg=document.createElement('dialog');
+   dlg.id='entryTime';dlg.setAttribute('aria-labelledby','clockTitle');
+   const current=part?m.value:h.value;
+   const choices=Array.from({length:part?60:24},(_,i)=>String(i).padStart(2,'0'));
+   dlg.innerHTML='<div class="bar dlgtitle"><h2 id="clockTitle">'+esc(labels[part])+'</h2><button type="button" class="icon" aria-label="'+ui('關閉','Close')+'">'+ic('X',21)+'</button></div><div class="clockOptions" dir="ltr">'+
+    ['',...choices].map(v=>'<button type="button" data-clock="'+v+'" aria-pressed="'+(current===v)+'"'+(v?'':' aria-label="'+teach('清除時間|Clear time|清除时间|時刻を消去|시간 지우기')+'"')+'>'+(v||'--')+'</button>').join('')+'</div>';
+   dlg.querySelector('.icon').onclick=()=>dlg.close();
+   dlg.querySelector('.clockOptions').onclick=e=>{
+     const option=e.target.closest('[data-clock]');if(!option)return;
+     const v=option.dataset.clock;
+     form.manualTime=true;
+     time.value=!v?'':part?(h.value||'00')+':'+v:v+':'+(m.value||'00');
+     time.dispatchEvent(new Event('change',{bubbles:true}));dlg.close()
+   };
+   dlg.onclose=()=>dlg.remove();
+   document.body.appendChild(dlg);dlg.showModal();
+   const active=dlg.querySelector('[aria-pressed=true]');
+   active?.focus({preventScroll:true});active?.scrollIntoView({block:'nearest'});
+ }
+ h.onclick=()=>show(0);m.onclick=()=>show(1);
+ form.querySelector('.entryClockIcon').onclick=h.onclick;
  time.addEventListener('change',()=>{sync();if(form.scannedFields)receiptTimeStatus(form,false)});
- // Camera and gallery both set date and time before dispatching the date change.
- form.elements.date.addEventListener('change',sync);
- sync()
+ form.elements.date.addEventListener('change',sync);sync()
 }
 
 function attachFx(form,val,copy){
@@ -1586,6 +1603,7 @@ function attachFx(form,val,copy){
  const info=panel.querySelector('small'),converted=panel.querySelector('strong'),badge=form.querySelector('.currencySelect span');
  const state={key:'',token:'',date:'',source:'',timer:0};
  const showRate=bindRateDialog(form,panel);
+ const initialDay=day.value;
  const currentKey=()=>code.value+'|'+day.value;
  function calculate(){
    const p=cents(f.price.value.trim()),q=Number(f.qty.value);
@@ -1612,6 +1630,8 @@ function attachFx(form,val,copy){
    if(cc==='TWD'){showRate(cc);return calculate()}
    panel.querySelector('label').textContent='1 '+cc+' =';
    if(!validDay(d))return label(ui('請選擇有效日期','Choose a valid date'),true);
+   if(!force&&copy&&val.fx?.code===cc&&validRate(val.fx.rate)&&d===initialDay)
+     return setRate({rate:val.fx.rate,date:d,source:'manual'},'');
    if(!force&&!copy&&val.fx&&val.fx.code===cc&&val.at.slice(0,10)===d)return setRate(val.fx,ui('已儲存','Saved'));
    if(d>today()||d<'1948-01-01')return label(ui('日期無報價，請輸入匯率','No quote. Enter rate.'),true);
    label(ui('查詢歷史匯率中…','Looking up rate…'));
@@ -1789,9 +1809,12 @@ function attachTabSwipe(){
  function begin(e){
    ignoreClick=false;
    if(gesture){cancel();return}
-   if(!(e.target instanceof Element)||e.button!==0||!e.isPrimary||blocked()||(!practice?.step?.slide&&e.target.closest(excluded)))return;
+   if(!(e.target instanceof Element)||e.button!==0||!e.isPrimary||blocked())return;
+   const rowPhoto=tab===0&&!detail&&e.target.closest('#periodRecords .rowPhotos');
+   if(!practice?.step?.slide&&!rowPhoto&&e.target.closest(excluded))return;
    if(animation)animation.cancel();
-   gesture={id:e.pointerId,x:e.clientX,y:e.clientY,from:tab,locked:false,shift:0,scroll:scrollY};
+   const days=!practice&&tab===0&&!detail&&!!e.target.closest('#periodRecords');
+   gesture={id:e.pointerId,x:e.clientX,y:e.clientY,from:tab,days,locked:false,shift:0,scroll:scrollY};
  }
  function move(e){
    const g=gesture;if(!g||e.pointerId!==g.id)return;
@@ -1817,11 +1840,18 @@ function attachTabSwipe(){
    ignoreClick=true;
    const dx=e.clientX-g.x,dy=e.clientY-g.y;
    const dest=tabOrder[tabOrder.indexOf(g.from)+(dx<0?1:-1)],limit=Math.min(84,Math.max(44,innerWidth*.15));
-   if(blocked()||g.from!==tab||Math.abs(scrollY-g.scroll)>8||dest===undefined||Math.abs(dx)<limit||Math.abs(dx)<1.5*Math.abs(dy)){
+   if(blocked()||g.from!==tab||g.days&&detail||Math.abs(scrollY-g.scroll)>8||dest===undefined||Math.abs(dx)<limit||Math.abs(dx)<1.5*Math.abs(dy)){
      settle(g.shift);return
    }
    app.style.transform='';
    if(practice&&((dx>0)!==(practice.step.motion==='right'))){settle(g.shift);retryExercise();return}
+   if(g.days){
+     // Leave a multi-day range through its leading/trailing edge.
+     const next=dx<0?plus(homeEnd,1):plus(date,-1);
+     if(validDay(next))applyHome(next);
+     settle(Math.sign(-dx)*Math.min(innerWidth*.22,88));
+     return
+   }
    switchTab(dest);
    // Use physical swipe direction, not tab numbers (the order is 2, 0, 1).
    if(e.isTrusted&&tab===dest&&tab!==g.from&&clickEnabled)playSwipeSound(dx<0?'left':'right');
@@ -1921,7 +1951,7 @@ function wholeActions(id){
  const r=data.records.find(x=>x.id===id);if(!r)return;
  const rows=receiptOf(r);
  box(ui('商品操作','Item actions'),'<div class="book">'+(rowPhotos(r)||thumbnail(r))+'<div class="grow"><b>'+esc(r.shop||r.name)+'</b><small>'+receiptTitle(rows)+' · '+sumCash(rows)+'</small></div></div><div class="menu">'+
- button('edit',ic('Pencil')+merchantText('basketEdit'),'',id)+button('askReceipt',ic('Trash2')+merchantText('deleteAll'),'bad',id)+'</div>')
+ button('edit',ic('Pencil')+merchantText('basketEdit'),'',id)+button('again',ic('Copy')+ui('再記一筆','Add similar'),'',id)+button('askReceipt',ic('Trash2')+merchantText('deleteAll'),'bad',id)+'</div>')
 }
 function askReceipt(id){
  const r=data.records.find(x=>x.id===id);if(!r)return;
@@ -2047,6 +2077,13 @@ function bindBasket(form,original,chosen){
  if(target&&target!==lines[0])requestAnimationFrame(()=>target.el.scrollIntoView({block:'center'}));
  return lines
 }
+function receiptLegacyNumbers(note){
+ const source=String(note||'').normalize('NFKC').toUpperCase()
+ const pattern=/(?:^|[^A-Z0-9])([A-Z]{2})[\s\-–—]?(\d{8})(?![A-Z0-9])/g
+ let m,ids=[]
+ while((m=pattern.exec(source)))ids.push(m[1]+m[2])
+ return ids
+}
 function assemblePurchase(form,original,amountForRecord){
  const f=form.elements,lines=form.lines;
  const receipt=lines.length>1?(original[0]?.receipt||uid()):null;
@@ -2063,6 +2100,8 @@ function assemblePurchase(form,original,amountForRecord){
    if(amount.invalid)return invalid(line.price,ui('折合新臺幣金額過大','Converted amount is too large'));
    list.push({...shared,...(line.rating==null?{}:{rating:line.rating}),id:line.id||uid(),name:line.product.value.trim(),spec:line.spec.value.trim(),qty,...amount,photo:list.length?'':editing.photos[0]||'',extraPhotos:list.length?[]:editing.photos.slice(1)})
  }
+ const refs=receiptLegacyNumbers(shared.note);
+ if(!form.invoiceKey&&refs.length&&refs.every(n=>form.memoNumbers?.includes(n)))for(const row of list)row.invoiceNoteOnly=true;
  const ids=new Set(original.map(r=>r.id));
  return {rec:list[0],v:{...data,records:[...list,...data.records.filter(x=>!ids.has(x.id))]}}
 }
@@ -2952,7 +2991,7 @@ function lessons(){
  const price='#pricePlot'
  return [
  topic('MoveHorizontal','觸控練習|Touch basics|触控练习|タッチ操作|터치 연습',[
- step('#app','滑到記帳|Swipe to Budget|滑到记账|家計簿へ移動|가계부로 이동','手指貼著畫面，沿箭頭**往右滑**，再放開。|Slide one finger **right** across the light area to open Budget.|一指按住屏幕，**往右滑**再放开，切到记账。|明るい部分を指で**右にスワイプ**して家計簿を開きます。|밝은 곳을 한 손가락으로 **오른쪽**으로 밀어 가계부를 엽니다.',()=>tab===2,{slide:true,motion:'right'}),
+ step('#app','滑到記帳|Swipe to Budget|滑到记账|家計簿へ移動|가계부로 이동','在首頁清單上方**往右滑**，切換到記帳。|Swipe **right** above the Home list to open Budget.|在首页清单上方**往右滑**，切换到记账。|ホームの一覧より上で**右にスワイプ**して家計簿を開きます。|홈 목록 위에서 **오른쪽으로 밀어** 가계부를 엽니다.',()=>tab===2,{slide:true,motion:'right'}),
  step('#app','滑回首頁|Swipe home|滑回首页|ホームに戻る|홈으로 이동','換方向，沿箭頭**往左滑**回首頁。|Swipe **left** anywhere to return home.|在屏幕上**往左滑**再放开，回到首页。|画面を**左にスワイプ**してホームへ戻ります。|화면을 **왼쪽**으로 밀어 홈으로 돌아갑니다.',()=>tab===0,{slide:true,motion:'left'}),
  step('.calendarButton','選擇日期|Choose dates|选择日期|日付を選択|날짜 선택','點一下**日曆圖示**，打開日曆。|Tap the **calendar icon** to open the calendar.|点一下**日期**，打开日历。|**日付**をタップしてカレンダーを開きます。|**날짜**를 눌러 달력을 엽니다.',()=>!!$('#modal .rangePicker')),
  step(cell(a),'拖選多天|Drag across dates|拖选多天|期間を選択|여러 날짜 선택','按住 **A 日**，滑到 **B 日**再放開，選取三天。|Press **A**, slide to **B**, then lift to select three days.|按住 **A 日**，滑到 **B 日**再放开，选取三天。|**A 日**から **B 日**まで指を滑らせて離します。|**A일**부터 **B일**까지 끌고 손을 떼어 3일을 선택합니다.'.replaceAll('A',a).replaceAll('B',b),()=>date===day(a)&&homeEnd===day(b)&&!$('#modal .dragging'),{to:cell(b),motion:'dates'}),
@@ -2967,7 +3006,7 @@ function lessons(){
  step('[data-act=new].addRecord','新增紀錄|New entry|新增记录|新規記録|새 기록','點**＋**，打開新增紀錄。|Tap **＋** to open a new entry.|点**＋**，打开新增记录。|**＋** で新規記録を開きます。|**＋**로 새 기록을 엽니다.',()=>!!$('#entry')),
  step('#entry [name=product]','商品名稱|Item name|商品名称|商品名|상품명','輸入商品名稱，例如**茶**，再按確認。|Enter a name like **Tea** and confirm.|输入商品名称，例如**茶**，再按确认。|**お茶**などの商品名を入力して確認します。|**차** 등 상품명을 입력하고 확인하세요.',null,{input:v=>!!v.trim()}),
  step('#entry [name=price]','單價|Unit price|单价|単価|단가','輸入 **35**，再按確認，設定單價。|Enter **35** and confirm the price.|输入 **35**，再按确认，设置单价。|単価に **35** と入力して確認します。|단가에 **35**를 입력하고 확인하세요.',null,{input:v=>cents(v.trim())===3500}),
- step('#entry .boughtTick','已購買|Bought|已购买|購入済み|구매 완료','點**已購買**，把這筆錢計入支出。|Tap **Bought** to count this expense.|点**已购买**，把这笔钱计入支出。|**購入済み**を押して支出に含めます。|**구매 완료**를 눌러 지출에 포함합니다.',()=>$('#entry [name=bought]')?.checked),
+ step('#entry .boughtTick','已購買|Bought|已购买|購入済み|구매 완료','新紀錄已勾選**已購買**，儲存後會計入支出。只記價格時可取消勾選。|New entries start with **Bought** checked. Uncheck it to save a price without spending.|新记录已勾选**已购买**，保存后计入支出。只记价格时可取消勾选。|新規記録は**購入済み**です。価格だけを記録するときはチェックを外します。|새 기록은 **구매 완료**가 선택됩니다. 가격만 저장하려면 선택을 해제하세요.',null,see),
  step('#entry .save','儲存紀錄|Save entry|保存记录|記録を保存|기록 저장','點**儲存紀錄**，把商品放到練習首頁。|Tap **Save entry** to see it on the practice home screen.|点**保存记录**，把商品放到练习首页。|**保存**をタップして練習用のホームに追加します。|**저장**을 눌러 연습 홈에 추가하세요.',()=>!modal.open&&data.records.length===1&&data.records[0].bought&&data.records[0].price===3500&&!!$('#periodRecords .amount'),{form:'#entry'}),
  step('#periodRecords .amount','核對支出|Check the amount|核对支出|支出を確認|지출 확인','這筆商品顯示 **NT$35**，已列入支出。|The **NT$35** purchase now counts as spending.|这笔商品显示 **NT$35**，已列入支出。|**NT$35** が支出に加わりました。|**NT$35**가 지출에 포함됐습니다.',null,see)
  ]),
@@ -3017,6 +3056,14 @@ function lessonMenu(){
  const all=lessons(),cards=[0,1,5,2,3,4].map(i=>{const l=all[i];return button('exercise',ic(l.icon,24)+'<strong>'+l.title+'</strong>'+ic('ChevronRight'),'guideChoice',String(i))}).join('')
  box(tutorialName(),'<div class="practiceSafe">'+ic('Check')+noWrite()+'</div><div class="menu">'+cards+installEntry()+'</div>'+manualButton(), 'usageDialog practiceMenu')
 }
+function homeEntryManual(q){
+ const items=[
+  [teach('切換日期|Change day|切换日期|日付の切り替え|날짜 전환'),teach('在首頁商品清單左滑看下一天，右滑看前一天。再點首頁回到今天。在清單外滑動可切換模式。|Swipe left on the Home list for the next day or right for the previous day. Tap Home again for today. Swipe outside the list to switch modes.|在首页商品清单左滑看下一天，右滑看前一天。再点首页回到今天。在清单外滑动可切换模式。|ホームの一覧で左にスワイプすると翌日、右で前日です。ホームをもう一度押すと今日に戻ります。一覧の外で画面を切り替えます。|홈 목록에서 왼쪽은 다음 날, 오른쪽은 전날입니다. 홈을 다시 누르면 오늘로 돌아갑니다. 목록 밖에서 밀면 화면이 바뀝니다.')],
+  [ui('再記一筆','Add similar'),teach('長按商品，選「再記一筆」。整筆內容會帶入現在的日期與時間，儲存後才新增。|Hold an item and choose Add similar to copy the entire entry with the current date and time. Save to add it.|长按商品，选择「再记一笔」。整笔内容会带入当前日期和时间，保存后才新增。|商品を長押しし、同様の記録を追加すると、全品目が現在の日時で複製されます。保存して追加します。|상품을 길게 눌러 비슷한 기록을 추가하면 현재 날짜와 시간으로 모든 품목이 복사됩니다. 저장해야 추가됩니다.')]
+ ];
+ return items.filter(pair=>pair.join(' ').toLocaleLowerCase().includes(q)).map(([title,text])=>'<section><strong>'+esc(title)+'</strong><p>'+esc(text)+'</p></section>').join('')
+}
+
 function lessonManual(){
  const all=lessons()
  box(referenceName(),drillBack()+'<input type="search" id="guideFind" aria-label="'+referenceName()+'" placeholder="'+referenceName()+'"><div id="guideList"></div>','usageDialog')
@@ -3026,7 +3073,7 @@ function lessonManual(){
    $('#guideList').innerHTML=all.map((l,j)=>{
      const rows=l.steps.map((s,i)=>(l.title+' '+s.title+' '+s.text).toLocaleLowerCase().includes(q)?'<li value="'+(i+1)+'"><strong>'+s.title+'</strong><div>'+richStep(s.text)+'</div></li>':'').join('')
      return rows?'<section>'+button('exercise',ic(l.icon)+l.title+ic('ChevronRight'),'guideChoice',String(j))+'<ol>'+rows+'</ol></section>':''
-   }).join('')+updateManual(q)+scanManual(q)+ratingManual(q)||'<p>'+teach('找不到步驟|No steps found|找不到步骤|見つかりません|검색 결과 없음')+'</p>'
+   }).join('')+homeEntryManual(q)+updateManual(q)+scanManual(q)+ratingManual(q)||'<p>'+teach('找不到步驟|No steps found|找不到步骤|見つかりません|검색 결과 없음')+'</p>'
  }
  field.oninput()
 }
@@ -3454,19 +3501,17 @@ function fillInvoice(form,raw){
    if(!manual){
      form.replaceInvoiceLines(lines)
      form.scannedRows=snapshot()
-     f.bought.checked=true
    }else if(!preserveAmount&&form.lines.length===1&&lines.length===1){
      const l=form.lines[0]
      if(!l.product.value)l.product.value=lines[0].name
      l.price.value=String(lines[0].price/100);l.qty.value=lines[0].qty
-     f.bought.checked=true
    }
  }
  for(const el of [f.date,f.time,f.currency,f.bought])el.dispatchEvent(new Event('change',{bubbles:true}))
  form.recalc()
  if(!x.total)return teach('未辨識出總額，請手動輸入|Total not recognized. Enter manually.|未识别出总额，请手动输入|合計を手入力してください|합계를 직접 입력하세요')
  if(manual)return teach('已保留手填品項，請核對發票總額|Typed items kept. Check receipt total|已保留手填商品，请核对发票总额|入力済み商品を保持しました。合計を確認|입력한 상품 유지. 영수증 합계 확인')+' '+formatCash(x.total,x.tw?'TWD':f.currency.value)
- const duplicate=x.number&&data.records.some(r=>r.note?.includes(x.number))
+ const duplicate=x.number&&data.records.some(r=>!r.invoiceNoteOnly&&r.note?.includes(x.number))
  return (duplicate?teach('此發票可能已登錄|Possible duplicate|此发票可能已登记|登録済みの可能性があります|중복 가능성 있음'):x.items.length?teach('已帶入明細|Items filled|已带入明细|明細を入力しました|항목 입력됨'):teach('已帶入總額|Total filled|已带入总额|合計を入力しました|합계 입력됨'))+' · '+formatCash(x.total,f.currency.value)+' · '+teach('請核對後儲存|Review before saving|请核对后保存|確認して保存|확인 후 저장')
 }
 
@@ -3765,7 +3810,7 @@ const {playButtonSound,playSwipeSound}=(()=>{
   return {playButtonSound:()=>play(),playSwipeSound:direction=>play(direction)};
 })();
 
-const pwaRelease='1.0.18'
+const pwaRelease='1.0.19'
 
 // Keep the date filter and budget independent of the inspection window.
 function bindSpendingGestures(){

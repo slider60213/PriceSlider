@@ -1,5 +1,5 @@
 'use strict';
-const updateVersion='1.0.18';
+const updateVersion='1.0.19';
 const updateText={
  otherTabs:['請先儲存並關閉其他 Price Slider 分頁，再點更新。','Save and close other Price Slider tabs, then retry.','请先保存并关闭其他 Price Slider 标签页，再点更新。','ほかの Price Slider タブで保存して閉じてから、再度更新してください。','다른 Price Slider 탭에서 저장한 후 닫고 다시 업데이트하세요.'],
  help:['更新說明','Update instructions','更新说明','更新手順','업데이트 안내'],
@@ -45,7 +45,7 @@ function renderUpdateStatus(){markUpdate()}
 // Keep the arrow upright on the solid coin throughout the S-shaped motion.
 const updateCoinSvg='<svg viewBox="0 0 384 384" width="44" height="44" aria-hidden="true" focusable="false">'+
  '<path class="coinTrack" d="M295.5 98.5 L126 97 C66 97 66 202 126 202 H258 C318 202 318 295 258 295 H90" fill="none"/>'+
- '<g class="updateCoin" transform="translate(90 295) scale(86)">'+
+ '<g class="updateCoin" transform="translate(90 295) scale(108)">'+
  '<circle r=".952" fill="#eea21e" stroke="#fffaf0" stroke-width=".096"/>'+
  '<path d="M0-.53V.15 M-.34-.16L0 .18 .34-.16 M-.42 .48H.42" stroke="white" fill="none" stroke-width=".191" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'
 let coinRun
@@ -68,7 +68,13 @@ function showUpdateCoin(logo,version,back=false){
    coinRun={version,start:performance.now(),done:seen||coinMotionReduced()||document.hidden}
  }
  const run=back?{start:performance.now()}:coinRun
- if(run.done)return
+ const landed=()=>{
+   if(back)return;
+   if(!run.landedAt)run.landedAt=performance.now();
+   mark.style.setProperty('--coin-phase',-(performance.now()-run.landedAt)%3000+'ms');
+   mark.classList.add('coinLanded');
+ };
+ if(run.done){landed();return}
  const track=mark.querySelector('.coinTrack'),coin=mark.querySelector('.updateCoin')
  const length=track.getTotalLength(),motion=matchMedia('(prefers-reduced-motion: reduce)')
  function frame(now){
@@ -78,12 +84,12 @@ function showUpdateCoin(logo,version,back=false){
    // A short hold on the new face, then follow the two bends at near constant speed.
    const u=Math.max(0,(t-.08)/.92),s=length*(u-Math.sin(2*Math.PI*u)*.48/(2*Math.PI))
    const pt=track.getPointAtLength(s)
-   const grow=Math.min(1,t/.26),settle=Math.max(0,1-(length-s)/132)
-   const radius=43+33*grow*grow*(3-2*grow)+10*settle*settle*(3-2*settle)
+   const grow=Math.max(0,Math.min(1,s/length))
+   const radius=43+65*grow*grow*(3-2*grow)
    coin.setAttribute('transform','translate('+pt.x+' '+pt.y+') scale('+radius+')')
    if(elapsed<1)requestAnimationFrame(frame)
    else if(back)restoreMark(mark)
-   else run.done=true
+   else {run.done=true;landed()}
  }
  frame(performance.now())
 }
