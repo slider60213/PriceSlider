@@ -2,14 +2,20 @@
 
 用照片記下商品價格，對照不同商店的售價，也能掌握每天的支出與預算。
 
-**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　Android / PWA 1.0.13
+**[開啟 Price Slider](https://slider60213.github.io/PriceSlider/)**　·　Android / PWA 2.0.0
 
 <p align="center">
-  <strong>Price Slider 1.0.13 · PWA / Android</strong><br>
-  <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 1.0.13 首頁、收支狀況與商品比價介面。個人消費資料已遮蔽"></a>
+  <strong>Price Slider 2.0.0 · PWA / Android</strong><br>
+  <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 首頁、收支狀況與商品比價介面。個人消費資料已遮蔽"></a>
 </p>
 
 封面以提供的手機截圖合成，遮蔽消費明細、日期、金額及識別資訊，僅供介面展示。原圖未納入儲存庫。[GitHub social preview（1280 × 640）](assets/price-slider-social-preview.png) 可另行設定。本次未變更任何線上設定。
+
+## 2.0.0 滑動換日音效
+
+首頁左滑看下一天，右滑看前一天。到達今天或七天前，再向外滑就切換模式。換日和切換模式共用同一組左右滑音效，每次成功滑動只播放一次。點左上角喇叭可關閉音效。
+
+Android 與網頁版都可點頂端的下載金幣更新。請先儲存正在編輯的內容。若開了多個網頁分頁，請儲存並關閉其他分頁再更新。
 
 ## 1.0.13 自動檢查更新
 
@@ -126,7 +132,7 @@ GitHub Pages 的來源為 `main` 分支的 `/docs`。更新時保留相同的網
 
 解壓縮後可在儲存庫根目錄執行 `python -m http.server 8080`，用瀏覽器開啟 `http://localhost:8080/docs/` 預覽。請透過 HTTP 開啟，離線功能需要 localhost 或 HTTPS。預覽使用獨立網址，不會顯示原網站的帳本。正式更新請保留原本的 `PriceSlider/` 路徑，勿清除網站資料。
 
-此 ZIP 包含完整網頁原始碼、離線與 OCR 資產、README 和封面，未包含 `.git` 歷史、個人帳本或建置環境。Android 原生 App 不在原有 repo 結構內。**Android 1.0.13 ARM64 正式版**為獨立交付，並保留 0.5.45 的小工具語言修正，本包沒有 APK、簽章或金鑰。詳見 [版本說明](RELEASE-NOTES.md)。
+此 ZIP 包含完整網頁原始碼、離線與 OCR 資產、README 和封面，未包含 `.git` 歷史、個人帳本或建置環境。Android 原生 App 不在原有 repo 結構內。**Android 2.0.0 ARM64 正式版**為獨立交付，並保留 0.5.45 的小工具語言修正，本包沒有 APK、簽章或金鑰。詳見 [版本說明](RELEASE-NOTES.md)。
 
 在「⋯」右上角點喇叭可切換音效，設定保存在本機。
 

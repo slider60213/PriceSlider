@@ -1,6 +1,6 @@
 'use strict';
 const prefix='ps-mobile:'+self.registration.scope+':';
-const RELEASE='1.0.23';
+const RELEASE='2.0.0';
 const CACHE=prefix+'release-'+RELEASE;
 self.addEventListener('message',event=>{
  if(event.data?.action==='version')event.ports[0]?.postMessage(RELEASE);

@@ -1,5 +1,5 @@
 'use strict';
-const updateVersion='1.0.23';
+const updateVersion='2.0.0';
 const updateText={
  otherTabs:['請先儲存並關閉其他 Price Slider 分頁，再點更新。','Save and close other Price Slider tabs, then retry.','请先保存并关闭其他 Price Slider 标签页，再点更新。','ほかの Price Slider タブで保存して閉じてから、再度更新してください。','다른 Price Slider 탭에서 저장한 후 닫고 다시 업데이트하세요.'],
  help:['更新說明','Update instructions','更新说明','更新手順','업데이트 안내'],
@@ -54,6 +54,20 @@ function coinMotionReduced(){return matchMedia('(prefers-reduced-motion: reduce)
 function restoreMark(mark){
  if(mark?.isConnected)mark.replaceWith(mark.querySelector('img'))
 }
+// Use the live animation phase, including a negative delay after the header is redrawn.
+function syncCoinSound(){
+ const run=coinRun;
+ if(!run?.landedAt||run.sounded||document.hidden||coinMotionReduced()||updateState.applying||
+    updateState.offer?.version!==run.version||document.querySelector('dialog[open]'))return;
+ const svg=document.querySelector('#header .brand:not(:disabled) .updateMark.coinLanded svg');
+ if(!svg)return;
+ const anim=svg.getAnimations?.().find(a=>a.animationName==='coinSpin');
+ if(anim&&anim.playState!=='running')return;
+ const ms=anim?.currentTime!=null?anim.currentTime-anim.effect.getTiming().delay:performance.now()-run.landedAt;
+ const phase=(ms%3000)/1000;
+ // A first gesture can join the early part of this spin. Never chime on the still face.
+ if(phase>=0&&phase<=.40)playCoinSpin(phase,()=>{run.sounded=true})
+}
 function showUpdateCoin(logo,version,back=false){
  restoreMark(logo.querySelector('.returnMark'))
  const icon=logo.querySelector('img'),mark=document.createElement('span')
@@ -72,6 +86,11 @@ function showUpdateCoin(logo,version,back=false){
    if(back)return;
    if(!run.landedAt)run.landedAt=performance.now();
    mark.style.setProperty('--coin-phase',-(performance.now()-run.landedAt)%3000+'ms');
+   const sound=e=>{
+     if(e.animationName==='coinSpin'&&coinRun===run&&mark.isConnected)syncCoinSound()
+   };
+   mark.addEventListener('animationstart',sound);
+   mark.addEventListener('animationiteration',sound);
    mark.classList.add('coinLanded');
  };
  if(run.done){landed();return}
@@ -243,6 +262,7 @@ async function checkVersion(_button,automatic=false){
  }
 }
 async function applyUpdate(fromLogo=false){
+ stopCoinSpin();
  if(!updateState.offer||updateState.applying||updateState.busy)return;
  if(!navigator.onLine){clearOfflineOffer();return}
  if(updateDraftOpen()){updateState.status='draft';renderUpdateStatus();if(!modal.open)notice(U('draft'));return}

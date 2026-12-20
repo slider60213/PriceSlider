@@ -98,7 +98,7 @@ function closeBox(){endPhotoJob();modal.close();modal.innerHTML='';editing=null}
 function box(title,body,klass='',actions=''){modal.className=klass;modal.innerHTML='<div class="bar dlgtitle"><h2 id="dlgTitle">'+title+'</h2>'+actions+ib('close','X',ui('關閉','Close'))+'</div>'+body;modal.setAttribute('aria-labelledby','dlgTitle');if(!modal.open)modal.showModal();modal.scrollTop=0}
 function confirmBox(t,msg,action,label,id='',cl='danger'){box(t,'<p>'+msg+'</p><div class="actions">'+button('close',ui('取消','Cancel'),'muted')+button(action,label,cl,id)+'</div>')}
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 1.0.23 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 2.0.0 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
  lessonMenuButton()+installEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'),'ledgerMenu')}
 function pageTitle(){
@@ -176,8 +176,9 @@ function compareFilters(){
  return tabs('filter',[[0,ui('全部','All')],[1,ui('已購買','Bought')],[2,ui('未購買','Not bought')]],filter,'compareFilters')
 }
 
+function againLabel(){return tab===0&&!detail?ui('再買一次','Buy again'):ui('再記一筆','Add similar')}
 function actions(id){let r=data.records.find(x=>x.id===id);if(!r)return;
- box(ui('商品操作','Item actions'),'<div class="book">'+(photoOwner(r).photo?rowPhotos(r):thumbnail(r))+'<div class="grow"><b>'+esc(r.name)+'</b><small>'+datestr(r)+' · '+recordCash(r,r.qty)+'</small></div></div><div class="menu">'+button('edit',ic('Pencil')+ui('編輯紀錄','Edit entry'),'',id)+button('again',ic('Copy')+ui('再記一筆','Add similar'),'',id)+button('askDelete',ic('Trash2')+(r.receipt?merchantText('deleteLine'):ui('刪除紀錄','Delete entry')),'bad',id)+'</div>')}
+ box(ui('商品操作','Item actions'),'<div class="book">'+(photoOwner(r).photo?rowPhotos(r):thumbnail(r))+'<div class="grow"><b>'+esc(r.name)+'</b><small>'+datestr(r)+' · '+recordCash(r,r.qty)+'</small></div></div><div class="menu">'+button('edit',ic('Pencil')+ui('編輯紀錄','Edit entry'),'',id)+button('again',ic('Copy')+againLabel(),'',id)+button('askDelete',ic('Trash2')+(r.receipt?merchantText('deleteLine'):ui('刪除紀錄','Delete entry')),'bad',id)+'</div>')}
 function askDelete(id){let r=data.records.find(v=>v.id===id);confirmBox(r.receipt?merchantText('deleteLine')+'？':ui('刪除這筆紀錄？','Delete this entry?'),esc(r.name)+' · '+datestr(r)+'<br>'+esc(r.shop)+' '+recordCash(r,r.qty)+'<br><br>'+(r.bought?ui('刪除後，當日支出為 ','New daily total ')+money(ledger(data.records.filter(v=>v.id!==id),r.at.slice(0,10),r.at.slice(0,10)).spent)+ui('。','. '):ui('這筆紀錄未計入支出。','This entry does not count as spending. '))+ui('其他紀錄會保留。','Other entries will stay.'),'delete',ui('確認刪除','Delete'),id)}
 
 function field(label,n,v,ph,attrs=''){return '<label class="field"><span class="entryCaption">'+label+'</span><input name="'+n+'" value="'+esc(v)+'" placeholder="'+esc(ph)+'" '+attrs+'></label>'}
@@ -252,6 +253,109 @@ function editThumbnails(photos){
    '<div class="editTile">'+button('viewThumb','<img alt="" src="'+esc(url)+'">','viewThumb',String(i),view+' '+(i+1))+
     button('dropPhoto','<span>'+ic('X',16)+'</span>','dropPhoto',String(i),remove.replace('%',String(i+1)))+'</div>').join('')+'</div>'
 }
+function sortablePhotos(strip,state){
+ if(!strip||state.photos.length<2||state.busy)return;
+ const tiles=[...strip.querySelectorAll('.editTile')];
+ const hint=teach('長按拖曳調整順序|Hold and drag to reorder|长按拖动调整顺序|長押しして並べ替え|길게 눌러 순서 변경');
+ for(const btn of strip.querySelectorAll('.viewThumb')){
+  btn.setAttribute('aria-label',btn.getAttribute('aria-label')+' · '+hint);
+  btn.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight')
+ }
+ let hold=null,blockUntil=0;
+ function apply(from,to){
+  if(state!==editing||state.busy||to===from||!strip.isConnected)return;
+  const x=strip.scrollLeft;
+  const [img]=state.photos.splice(from,1);
+  state.photos.splice(to,0,img);
+  preview();
+  const next=document.querySelector('#preview .editTiles');
+  if(next){next.scrollLeft=x;next.querySelectorAll('.viewThumb')[to]?.focus({preventScroll:true})}
+ }
+ function finish(commit){
+  const h=hold;if(!h)return;
+  hold=null;clearTimeout(h.timer);cancelAnimationFrame(h.raf);
+  if(!h.ready)return;
+  strip.classList.remove('reorder');
+  for(const el of tiles){el.classList.remove('held','destination');el.style.transform=''}
+  blockUntil=performance.now()+480;
+  if(commit&&h.index!==h.to)apply(h.index,h.to);
+  else if(strip.isConnected&&state===editing&&!state.busy){
+   // Rebuild the original snap points before the browser restores the viewport.
+   preview();
+   const original=document.querySelector('#preview .editTiles');
+   if(original)original.scrollLeft=h.scroll
+  }
+ }
+ function place(){
+  const h=hold;
+  if(!h||!h.ready)return;
+  if(!strip.isConnected||editing!==state||state.busy){finish(false);return}
+  const rect=strip.getBoundingClientRect(),x=h.x;
+  const diff=x<rect.left+25?-5:x>rect.right-25?5:0;
+  if(diff)strip.scrollLeft+=diff;
+  const advance=x-h.x0+strip.scrollLeft-h.scroll;
+  const step=tiles[1].offsetLeft-tiles[0].offsetLeft;
+  h.to=Math.max(0,Math.min(tiles.length-1,h.index+Math.round(advance/step)));
+  h.tile.style.transform='translateX('+advance+'px) scale(.96)';
+  tiles.forEach((el,i)=>{
+   if(i===h.index)return;
+   const by=i>h.index&&i<=h.to?-1:i<h.index&&i>=h.to?1:0;
+   el.style.transform='translateX('+by*step+'px)'
+  });
+  if(diff)h.raf=requestAnimationFrame(place)
+ }
+ function begin(target,x,y,id,touch){
+  if(hold){finish(false);return}
+  const btn=target.closest('.viewThumb');
+  if(!btn||state!==editing||state.busy)return;
+  blockUntil=0;
+  const tile=btn.closest('.editTile'),index=tiles.indexOf(tile);
+  const h=hold={index,to:index,tile,id,x,x0:x,y,touch,scroll:strip.scrollLeft};
+  h.timer=setTimeout(()=>{
+   if(!strip.isConnected||state!==editing||state.busy||Math.abs(strip.scrollLeft-h.scroll)>3){finish(false);return}
+   h.ready=true;strip.classList.add('reorder');tile.classList.add('held');
+   if(!touch)try{btn.setPointerCapture(id)}catch{finish(false);return}
+  },410)
+ }
+ function move(e,x,y){
+  if(!hold)return;
+  if(!hold.ready){
+   if(Math.hypot(x-hold.x0,y-hold.y)>8)finish(false);
+   return
+  }
+  if(e.cancelable)e.preventDefault();
+  hold.x=x;cancelAnimationFrame(hold.raf);place()
+ }
+ strip.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){finish(false);return}
+  const t=e.touches[0];begin(e.target,t.clientX,t.clientY,t.identifier,true)
+ },{passive:true});
+ strip.addEventListener('touchmove',e=>{
+  if(!hold?.touch)return;
+  const t=e.touches[0];
+  if(e.touches.length!==1||t.identifier!==hold.id){finish(false);return}
+  move(e,t.clientX,t.clientY)
+ },{passive:false});
+ strip.addEventListener('touchend',e=>{
+  if(!hold?.touch)return;
+  if(hold.ready&&e.cancelable)e.preventDefault();
+  finish(true)
+ },{passive:false});
+ strip.ontouchcancel=()=>finish(false);
+ strip.onpointerdown=e=>{if(e.pointerType!=='touch'&&e.button===0)begin(e.target,e.clientX,e.clientY,e.pointerId,false)};
+ strip.onpointermove=e=>{if(hold&&!hold.touch&&e.pointerId===hold.id)move(e,e.clientX,e.clientY)};
+ strip.onpointerleave=()=>{if(hold&&!hold.touch&&!hold.ready)finish(false)};
+ strip.onpointerup=e=>{if(hold&&!hold.touch&&e.pointerId===hold.id)finish(true)};
+ strip.onlostpointercapture=strip.onpointercancel=e=>{if(hold&&!hold.touch&&e.pointerId===hold.id)finish(false)};
+ strip.ondragstart=strip.oncontextmenu=e=>e.preventDefault();
+ strip.addEventListener('click',e=>{if(performance.now()<blockUntil&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation()}},true);
+ strip.onkeydown=e=>{
+  if(e.key==='Escape'&&hold){e.preventDefault();finish(false);return}
+  if(!e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key)||!e.target.closest('.viewThumb'))return;
+  const i=tiles.indexOf(e.target.closest('.editTile'));
+  e.preventDefault();apply(i,Math.max(0,Math.min(tiles.length-1,i+(e.key==='ArrowLeft'?-1:1))))
+ }
+}
 function removeDraftPhoto(index){
  if(!(editing?.id||editing?.copy)||editing.busy||!Number.isInteger(index)||index<0||index>=editing.photos.length)return
  const strip=$('#preview .editTiles'),x=strip?.scrollLeft||0
@@ -273,6 +377,7 @@ function preview(){
     button('album',ic('Images',size),'photoSource','',count?ui('從相簿追加照片','Add from library'):ui('從相簿選擇','Photo library'));
  for(const b of frame.querySelectorAll("button"))b.disabled=!!editing.busy;
  frame.setAttribute("aria-busy",String(!!editing.busy));
+ sortablePhotos(frame.querySelector('.editTiles'),editing);
 }
 function photoMessage(text,kind=''){
  const meta=$('#meta');
@@ -968,7 +1073,7 @@ $('#restore').onchange=async e=>{let file=e.target.files[0];e.target.value='';if
 let press=null,blockUntil=0;
 function stop(){clearTimeout(press?.timer);press=null}
 document.addEventListener('pointerdown',e=>{stop();let row=e.target.closest('[data-row]');if(!row||e.button!==0||e.target.closest('label,.more'))return;
- let {clientX:x,clientY:y}=e;press={x,y,timer:setTimeout(()=>{blockUntil=Date.now()+650;let id=row.dataset.row;row.classList.contains('purchase')?wholeActions(id):row.classList.contains('candidate')?groupBox(id):actions(id);stop()},550)}});
+ let {clientX:x,clientY:y}=e;press={x,y,timer:setTimeout(()=>{blockUntil=Date.now()+650;let id=row.dataset.row;row.classList.contains('purchase')&&!row.querySelector('.purchaseSummary')?wholeActions(id):row.classList.contains('candidate')?groupBox(id):actions(id);stop()},550)}});
 document.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)stop()});
 for(let a of ['pointerup','pointercancel','scroll'])document.addEventListener(a,stop,true);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('[data-row]'))e.preventDefault()});
@@ -1104,11 +1209,11 @@ function rangeDateButton(title,date,homeEnd,action){
  }
  return ui('<button type="button" class="calendarButton" data-act="'+action+'" aria-haspopup="dialog" aria-controls="modal" aria-label="選擇日期，','<button type="button" class="calendarButton" data-act="'+action+'" aria-haspopup="dialog" aria-controls="modal" aria-label="Select dates, ')+label+'">'+ic('CalendarDays',21)+caption+ic('ChevronDown',17)+'</button>'
 }
-function homeRows(shown,groupByDay=date!==homeEnd){
- if(!groupByDay)return '<div class="rows">'+receiptRows(shown)+'</div>';
+function homeRows(shown,groupByDay=date!==homeEnd,homeList=false){
+ if(!groupByDay)return '<div class="rows">'+receiptRows(shown,false,homeList)+'</div>';
  const perDay=new Map();
  for(const r of shown){const d=r.at.slice(0,10);if(!perDay.has(d))perDay.set(d,[]);perDay.get(d).push(r)}
- return Array.from(perDay,([d,rows])=>'<div class="bar dayGroup"><b>'+periodText(d,d)+'</b><small>'+sumCash(rows.filter(r=>r.bought))+'</small></div><div class="rows">'+receiptRows(rows)+'</div>').join('')
+ return Array.from(perDay,([d,rows])=>'<div class="bar dayGroup"><b>'+periodText(d,d)+'</b><small>'+sumCash(rows.filter(r=>r.bought))+'</small></div><div class="rows">'+receiptRows(rows,false,homeList)+'</div>').join('')
 }
 function savedPeriods(){
  const rows=Object.entries(data.budgets).reverse().map(([k,v])=>button('openSaved','<span>'+periodText(...k.split('/'))+'</span><b>'+budgetCash(data,k)+'</b>','bar',k));
@@ -1170,7 +1275,18 @@ function openCalendar(kind,field){
  const dlg=document.createElement('dialog');
  dlg.id='entryCalendar';dlg.className='calendarDialog';dlg.setAttribute('aria-labelledby','entryDateTitle');
  dlg.innerHTML='<div class="bar dlgtitle"><h2 id="entryDateTitle">'+title+'</h2>'+ib('dismissDate','X',ui('關閉','Close'))+'</div>'+body;
- dlg.dayInput=field;
+ dlg.insertAdjacentHTML('beforeend','<div class="actions"><button type="button" class="muted dateCancel">'+ui('取消','Cancel')+'</button><button type="button" class="save dateDone">'+teach('完成|Done|完成|完了|완료')+'</button></div>');
+ dlg.querySelector('.dateCancel').onclick=()=>dlg.close();
+ dlg.applyDay=()=>{
+  const day=dlg.querySelector('.rangePicker').dataset.a;
+  if(!dlg.open||!field.isConnected||!validDay(day))return;
+  if(day!==field.value){
+   field.value=day;
+   for(const type of ['input','change'])field.dispatchEvent(new Event(type,{bubbles:true}))
+  }
+  dlg.close()
+ };
+ dlg.querySelector('.dateDone').onclick=()=>dlg.applyDay();
  document.body.appendChild(dlg);
  dlg.onclose=()=>dlg.remove();
  dlg.showModal()
@@ -1183,7 +1299,7 @@ function bindEntryCalendar(form){
   trigger.setAttribute('aria-label',ui('日期','Date')+' '+value);
  };
  input.addEventListener('change',reflect);input.addEventListener('input',reflect);reflect();
- trigger.onclick=()=>{if(!document.querySelector('#entryCalendar[open]'))openCalendar('entry',input)};
+ trigger.onclick=()=>{if(!document.querySelector('#entryCalendar[open],#entryTime[open]'))openCalendar('entry',input)};
 }
 function drawMonth(p,m){
  const state=p.dataset;
@@ -1197,11 +1313,7 @@ function chooseDates(p,a,b=a,show=a){
  if(a>b)[a,b]=[b,a];
  if(kind==='chart')comparison.apply(a,b);
  else if(kind==='entry'){
-   const input=p.closest('dialog').dayInput;
-   if(input.value!==a){
-     input.value=a;
-     for(const type of ['input','change'])input.dispatchEvent(new Event(type,{bubbles:true}))
-   }
+   // Keep calendar edits local until the user confirms.
  }else if(kind==='account'){
    syncAccount(a,b);update()
  }else{
@@ -1241,7 +1353,7 @@ function manualCalendar(p){
    if(!validDay(a)||!validDay(b)||a>b){
      form.querySelector('.dateError').textContent=ui('請檢查起訖日期，可輸入 20261215','Check your dates. Example 20261215');return
    }
-   chooseDates(p,a,b)
+   chooseDates(p,a,b);if(single)p.closest('dialog').applyDay()
  };
  f.d0.focus();f.d0.select()
 }
@@ -1540,14 +1652,12 @@ function bindRateDialog(form,panel){
 const iPhoneEntry=!window.PriceAndroid&&!/Android|iPad|iPod/i.test(navigator.userAgent)&&
   (/\biPhone\b/i.test(navigator.userAgent)||navigator.platform==='iPhone');
 
-function phoneTimePicker(form,labels,part,opener){
+function entryTimeDialog(form,labels,title,opener){
  if(document.querySelector('#entryTime[open],#entryCalendar[open]'))return;
  const field=form.elements.time;
  const num=v=>String(v).padStart(2,'0');
- const analog=part===null;
  // Stay in a local draft until Done. Date-only records stay date-only on cancel.
- const values=(field.value||(analog?now().slice(11,16):'00:00')).split(':').map(Number);
- const title=analog?opener.getAttribute('aria-label'):labels[part];
+ const values=(field.value||now().slice(11,16)).split(':').map(Number);
  const sheet=document.createElement('dialog');
  sheet.id='entryTime';sheet.className='phoneTime';sheet.setAttribute('aria-labelledby','clockTitle');
  sheet.innerHTML='<div class="bar dlgtitle"><h2 id="clockTitle">'+ic('Clock3',21)+esc(title)+'</h2>'+
@@ -1575,65 +1685,26 @@ function phoneTimePicker(form,labels,part,opener){
    if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)sheet.close()
  };
  document.body.append(sheet);
- if(analog)phoneDial(body,values,labels,num);
- else phoneWheel(body,values,labels,part,num);
+ entryDial(body,values,labels,num);
  sheet.showModal();
  body.startPicker?.()
 }
 
-function phoneWheel(body,values,labels,part,num){
- const count=part?60:24;
- body.innerHTML='<div class="wheelWindow"><div tabindex="0" class="timeWheel" role="listbox" aria-label="'+esc(labels[part])+'">'+
- Array.from({length:count},(_,n)=>'<div class="wheelValue" role="option" id="clockChoice'+n+'" data-n="'+n+'">'+num(n)+'</div>').join('')+'</div></div>';
- const wheel=body.querySelector('.timeWheel'),items=[...wheel.children];
- const clamp=n=>Math.min(count-1,Math.max(0,n));
- const step=()=>items[0].offsetHeight;
- function mark(n){
-   values[part]=n;
-   wheel.setAttribute('aria-activedescendant',items[n].id);
-   for(const [i,item] of items.entries())item.setAttribute('aria-selected',i===n?'true':'false')
- }
- function align(n){
-   const i=clamp(n);
-   wheel.scrollTop=step()*i;mark(i)
- }
- function read(){
-   const i=clamp(Math.round(wheel.scrollTop/step()));
-   if(values[part]!==i)mark(i)
- }
- wheel.onscroll=read;
- wheel.onclick=e=>{const item=e.target.closest('[data-n]');if(item)align(+item.dataset.n)};
- wheel.onkeydown=e=>{
-   const d={ArrowUp:-1,ArrowDown:1,PageUp:-5,PageDown:5,Home:-count,End:count}[e.key];
-   if(d){e.preventDefault();align(values[part]+d)}
-   if(e.key==='Enter'){e.preventDefault();body.parentElement.querySelector('.setTime').click()}
- };
- body.startPicker=()=>{
-   align(values[part]);
-   wheel.focus({preventScroll:true});
-   body.parentElement.querySelector('.setTime').addEventListener('click',read,true)
- }
-}
-
-function phoneDial(body,values,labels,num){
+function entryDial(body,values,labels,num){
  const partButton=i=>'<button type="button" class="dialPart" data-part="'+i+'"></button>';
  const ticks=Array.from({length:60},(_,i)=>'<path transform="rotate('+(6*i)+' 140 140)" d="M140 4v'+(i%5?3:7)+'"/>').join('');
  body.innerHTML='<div class="dialReadout">'+partButton(0)+'<span>:</span>'+partButton(1)+'</div>'+
  '<div class="clockFace" role="group"><svg aria-hidden="true" viewBox="0 0 280 280">'+ticks+
  '<line class="timeHand" x1="140" y1="140" x2="140" y2="33"/><circle class="dialPin" cx="140" cy="140" r="5"/>'+
  '<circle class="dialTip" cx="140" cy="33" r="5"/></svg>'+
- Array.from({length:12},(_,i)=>{
-  const a=i*Math.PI/6;
-  return '<button type="button" data-position="'+i+'" style="left:'+(50+38*Math.sin(a))+'%;top:'+(50-38*Math.cos(a))+'%"></button>'
- }).join('')+'</div>'+
- '<div class="halfDay"><button type="button" data-half="0">00–11</button><button type="button" data-half="1">12–23</button></div>';
+ Array.from({length:24},(_,i)=>'<button type="button" data-position="'+i+'"></button>').join('')+'</div>';
  const face=body.querySelector('.clockFace'),hand=face.querySelector('.timeHand'),tip=face.querySelector('.dialTip');
- const parts=[...body.querySelectorAll('[data-part]')],hours=[...body.querySelectorAll('[data-half]')],marks=[...face.querySelectorAll('[data-position]')];
+ const parts=[...body.querySelectorAll('[data-part]')],marks=[...face.querySelectorAll('[data-position]')];
  let active=0;
- const index=i=>active?5*i:i+12*Math.floor(values[0]/12);
+ const index=i=>active?5*i:i;
  function redraw(){
    const angle=values[active]*(active?6:30);
-   const y=active&&values[1]%5?60:33;
+   const y=active?values[1]%5?60:33:values[0]===0||values[0]>12?74:29;
    hand.setAttribute('y2',y);tip.setAttribute('cy',y);
    for(const el of [hand,tip])el.setAttribute('transform','rotate('+angle+' 140 140)');
    face.setAttribute('aria-label',labels[active]);
@@ -1641,10 +1712,13 @@ function phoneDial(body,values,labels,num){
      btn.textContent=num(values[i]);btn.setAttribute('aria-pressed',String(active===i));
      btn.setAttribute('aria-label',labels[i]+' '+num(values[i]))
    }
-   for(const [i,btn] of hours.entries()){
-     btn.setAttribute('aria-pressed',String(Math.floor(values[0]/12)===i))
-   }
    for(const [i,btn] of marks.entries()){
+     btn.hidden=!!active&&i>=12;if(btn.hidden)continue;
+     const inner=!active&&(i===0||i>12);
+     const radius=active?38:inner?23.8:39.7,a=i*Math.PI/6;
+     btn.classList.toggle('innerHour',inner);
+     btn.style.left=(50+radius*Math.sin(a))+'%';
+     btn.style.top=(50-radius*Math.cos(a))+'%';
      btn.textContent=num(index(i));btn.setAttribute('aria-pressed',String(index(i)===values[active]))
    }
  }
@@ -1658,7 +1732,6 @@ function phoneDial(body,values,labels,num){
      redraw()
    }
  }
- for(const [i,btn] of hours.entries())btn.onclick=()=>{active=0;values[0]=values[0]%12+i*12;redraw()};
  for(const [i,btn] of marks.entries())btn.onclick=()=>{values[active]=index(i);active=1;redraw()};
  // Tap a numeral for a 5-minute step, or drag the hand for single minutes.
  let drag=null;
@@ -1666,7 +1739,8 @@ function phoneDial(body,values,labels,num){
    const r=face.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
    if(Math.hypot(x,y)<r.width*.14)return false;
    const n=active?60:12,step=Math.round(Math.atan2(x,-y)*n/(2*Math.PI));
-   values[active]=(step+n)%n+(active?0:12*Math.floor(values[0]/12));
+   const tick=(step+n)%n;
+   values[active]=active?tick:Math.hypot(x,y)<r.width*.318?(tick?tick+12:0):(tick||12);
    redraw();return true
  }
  face.onpointerdown=e=>{
@@ -1697,53 +1771,19 @@ function phoneDial(body,values,labels,num){
 }
 
 function entryClock24(value){
- const hours=calText('小時（24 小時制）','Hour (24-hour)','小时（24 小时制）','時（24時間制）','시 (24시간)');
- const minutes=calText('分鐘','Minute','分钟','分','분');
- const part=(id,label)=>'<button type="button" class="clockPart" id="'+id+'" aria-label="'+esc(label)+'" aria-haspopup="dialog"></button>';
- return '<div class="stamp entryClock" dir="ltr"><button type="button" class="entryClockIcon" aria-haspopup="dialog" aria-label="'+teach('選擇時間|Choose time|选择时间|時刻を選択|시간 선택')+'">'+ic('Clock3',18)+'</button>'+
-  '<input type="hidden" name="time" value="'+esc(value.slice(0,5))+'">'+part('clockHour',hours)+
-  '<span aria-hidden="true">:</span>'+part('clockMinute',minutes)+'</div>'
+ return '<input type="hidden" name="time" value="'+esc(value.slice(0,5))+'">'+
+  '<button type="button" class="stamp entryClock" dir="ltr" aria-haspopup="dialog">'+ic('Clock3',18)+'<span></span></button>'
 }
 function bindClock24(form){
- const time=form.elements.time,h=form.querySelector('#clockHour'),m=form.querySelector('#clockMinute');
- const labels=[h,m].map(el=>el.getAttribute('aria-label'));
+ const time=form.elements.time,opener=form.querySelector('.entryClock');
+ const labels=[calText('小時（24 小時制）','Hour (24-hour)','小时（24 小时制）','時（24時間制）','시 (24시간)'),calText('分鐘','Minute','分钟','分','분')];
+ const title=teach('選擇時間|Choose time|选择时间|時刻を選択|시간 선택');
  function sync(){
-   [h,m].forEach((el,i)=>{
-     const text=time.value.slice(i*3,i*3+2)||'--';
-     el.textContent=text;el.value=text==='--'?'':text;
-     el.setAttribute('aria-label',labels[i]+' '+text);
-   });
+  const text=time.value.slice(0,5)||'--:--';
+  opener.querySelector('span').textContent=text;
+  opener.setAttribute('aria-label',title+' '+text)
  }
- function show(part){
-   if(document.querySelector('#entryTime[open]'))return;
-   const dlg=document.createElement('dialog');
-   dlg.id='entryTime';dlg.setAttribute('aria-labelledby','clockTitle');
-   const current=part?m.value:h.value;
-   const choices=Array.from({length:part?60:24},(_,i)=>String(i).padStart(2,'0'));
-   dlg.innerHTML='<div class="bar dlgtitle"><h2 id="clockTitle">'+esc(labels[part])+'</h2><button type="button" class="icon" aria-label="'+ui('關閉','Close')+'">'+ic('X',21)+'</button></div><div class="clockOptions" dir="ltr">'+
-    ['',...choices].map(v=>'<button type="button" data-clock="'+v+'" aria-pressed="'+(current===v)+'"'+(v?'':' aria-label="'+teach('清除時間|Clear time|清除时间|時刻を消去|시간 지우기')+'"')+'>'+(v||'--')+'</button>').join('')+'</div>';
-   dlg.querySelector('.icon').onclick=()=>dlg.close();
-   dlg.querySelector('.clockOptions').onclick=e=>{
-     const option=e.target.closest('[data-clock]');if(!option)return;
-     const v=option.dataset.clock;
-     form.manualTime=true;
-     time.value=!v?'':part?(h.value||'00')+':'+v:v+':'+(m.value||'00');
-     time.dispatchEvent(new Event('change',{bubbles:true}));dlg.close()
-   };
-   dlg.onclose=()=>dlg.remove();
-   document.body.appendChild(dlg);dlg.showModal();
-   const active=dlg.querySelector('[aria-pressed=true]');
-   active?.focus({preventScroll:true});active?.scrollIntoView({block:'nearest'});
- }
- const clock=form.querySelector('.entryClockIcon');
- if(iPhoneEntry){
-   clock.closest('.entryClock').classList.add('phoneClock');
-   for(const [opener,part] of [[clock,null],[h,0],[m,1]]){
-     opener.onclick=()=>phoneTimePicker(form,labels,part,opener)
-   }
- }else{
-   h.onclick=()=>show(0);m.onclick=()=>show(1);clock.onclick=h.onclick
- }
+ opener.onclick=()=>entryTimeDialog(form,labels,title,opener);
  time.addEventListener('change',()=>{sync();if(form.scannedFields)receiptTimeStatus(form,false)});
  form.elements.date.addEventListener('change',sync);sync()
 }
@@ -2002,6 +2042,11 @@ function attachTabSwipe(){
    }
    app.style.transform='';
    if(practice&&((dx>0)!==(practice.step.motion==='right'))){settle(g.shift);retryExercise();return}
+   // Use the physical direction for both date changes and tab switches.
+   const finishSwipe=(changed,offset)=>{
+     if(changed&&e.isTrusted&&clickEnabled)playSwipeSound(dx<0?'left':'right');
+     settle(Math.sign(-dx)*offset)
+   };
    if(g.days){
      // Use local calendar days. Keep manually selected dates and ranges until a swipe.
      const last=today(),first=plus(last,-7),forward=dx<0;
@@ -2009,15 +2054,12 @@ function attachTabSwipe(){
      if(forward?edge<last:edge>first){
        const next=edge<first?first:edge>last?last:plus(edge,forward?1:-1);
        applyHome(next);
-       settle(Math.sign(-dx)*Math.min(innerWidth*.22,88));
-       return
+       return finishSwipe(tab===0&&date===next&&homeEnd===next&&edge!==next,Math.min(innerWidth*.22,88))
      }
      // At an outward edge the same gesture continues through the normal tab path.
    }
    switchTab(dest);
-   // Use physical swipe direction, not tab numbers (the order is 2, 0, 1).
-   if(e.isTrusted&&tab===dest&&tab!==g.from&&clickEnabled)playSwipeSound(dx<0?'left':'right');
-   settle(Math.sign(-dx)*Math.min(innerWidth*.26,110))
+   finishSwipe(tab===dest&&tab!==g.from,Math.min(innerWidth*.26,110))
  }
  document.addEventListener('pointerdown',begin);
  document.addEventListener('pointermove',move);
@@ -2089,31 +2131,38 @@ function receiptIndex(){
 function receiptOf(r){return r?.receipt?receiptIndex().get(r.receipt)||[r]:[r]}
 function photoOwner(r){return r.receipt&&!r.photo?receiptOf(r)[0]:r}
 function receiptTitle(rs){return rs.length+' '+merchantText('itemCount')}
-function receiptRows(rows,dated=false){
+function receiptRows(rows,dated=false,homeList=false){
  const seen=new Set();
  return rows.map(r=>{
-   if(!r.receipt)return item(r,dated);
+   if(!r.receipt)return homeList?purchaseCard([r],dated,true):item(r,dated);
    if(seen.has(r.receipt))return '';
    seen.add(r.receipt);
-   const rs=receiptOf(r),first=rs[0],expanded=rs.some(v=>v.rating!=null);
-   const title=first.shop||first.name,loc=first.place;
+   return purchaseCard(receiptOf(r),dated,homeList)
+ }).join('')
+}
+function purchaseCard(rs,dated,homeList){
+   const first=rs[0],single=homeList&&rs.length===1,expanded=single||rs.some(v=>v.rating!=null);
+   const title=first.shop||first.name,loc=homeList?'':first.place;
    const time=dated?datestr(first):first.at.slice(11);
+   const count=single?(english()?'1 item':receiptTitle(rs)):receiptTitle(rs)+ic('ChevronDown',16);
+   const headButton=single?'<button type="button" class="purchaseSummary" data-act="edit" data-id="'+first.id+'">':
+    '<button type="button" class="purchaseToggle" data-act="receiptOpen" aria-expanded="'+expanded+'">';
+   const orig=single&&sourceCode(first)!==preferences.currency&&Number.isFinite(displayValue(first,first.qty))?
+    '<small class="fxOriginal">'+originalCash(first,first.qty)+'</small>':'';
    const sub=rs.map(v=>button('edit','<span class="grow"><strong>'+scoreBadge(v)+esc(v.name)+'</strong><small>'+esc([v.spec,recordCash(v)+' × '+v.qty].filter(Boolean).join(' · '))+'</small></span><b>'+recordCash(v,v.qty)+'</b>','purchaseDetail',v.id)).join('');
    return '<div class="row purchase" data-row="'+first.id+'"><div class="purchaseTop">'+
-    (rowPhotos(first)||thumbnail(first))+
-    '<button type="button" class="purchaseToggle" data-act="receiptOpen" aria-expanded="'+expanded+'" >'+
-    '<strong>'+esc(title)+'</strong><b>'+sumCash(rs)+'<small class="'+(first.bought?'good':'warn')+'">'+(first.bought?ui('已購買','Bought'):ui('只記價格','Price only'))+'</small></b>'+
+    (rowPhotos(photoOwner(first))||thumbnail(first))+headButton+
+    '<strong>'+esc(title)+'</strong><b>'+sumCash(rs)+orig+'<small class="'+(first.bought?'good':'warn')+'">'+(first.bought?ui('已購買','Bought'):ui('只記價格','Price only'))+'</small></b>'+
     (loc?'<span class="purchasePlace">'+ic('PinPS',16)+esc(loc).replace(/(\d+(?:-\d+)?\s*號)/g,'<span class="streetNo">$1</span>')+'</span>':'')+
-    '<span class="purchaseMeta"><span class="lineCount">'+receiptTitle(rs)+ic('ChevronDown',16)+'</span>'+esc(time)+'</span></button>'+
-    ib('receiptActions','EllipsisVertical',ui('商品操作','Item actions'),first.id,'more')+'</div>'+
+    '<span class="purchaseMeta"><span class="lineCount">'+count+'</span>'+esc(time)+'</span></button>'+
+    ib(single?'actions':'receiptActions','EllipsisVertical',ui('商品操作','Item actions'),first.id,'more')+'</div>'+
     '<div class="purchaseDetails"'+(expanded?'':' hidden')+'>'+sub+'</div></div>'
- }).join('')
 }
 function wholeActions(id){
  const r=data.records.find(x=>x.id===id);if(!r)return;
  const rows=receiptOf(r);
  box(ui('商品操作','Item actions'),'<div class="book">'+(rowPhotos(r)||thumbnail(r))+'<div class="grow"><b>'+esc(r.shop||r.name)+'</b><small>'+receiptTitle(rows)+' · '+sumCash(rows)+'</small></div></div><div class="menu">'+
- button('edit',ic('Pencil')+merchantText('basketEdit'),'',id)+button('again',ic('Copy')+ui('再記一筆','Add similar'),'',id)+button('askReceipt',ic('Trash2')+merchantText('deleteAll'),'bad',id)+'</div>')
+ button('edit',ic('Pencil')+merchantText('basketEdit'),'',id)+button('again',ic('Copy')+againLabel(),'',id)+button('askReceipt',ic('Trash2')+merchantText('deleteAll'),'bad',id)+'</div>')
 }
 function askReceipt(id){
  const r=data.records.find(x=>x.id===id);if(!r)return;
@@ -2149,7 +2198,7 @@ function bindBasket(form,original,chosen){
  exchange.append(currency,rate);
  rate.onclick=()=>hint.click();
  exchange.insertAdjacentHTML('afterbegin','<b>'+ui('幣別','Currency')+'</b>');wrap.append(exchange);
- head.innerHTML='<button type="button" class="lineAdd" aria-label="'+merchantText('lineAdd')+'">'+ic('Plus',20)+'</button><span>'+labels[0]+'</span><span>'+labels[1]+'</span>';
+ head.innerHTML='<button type="button" class="lineAdd gold" aria-label="'+merchantText('lineAdd')+'">'+ic('Plus',20)+'</button><span>'+labels[0]+'</span><span>'+labels[1]+'</span>';
  const qtyLabel=document.createElement('span');qtyLabel.textContent=english()?'Qty':labels[3];
  if(english())hint.querySelector('span').textContent='Price';
  head.append(hint,qtyLabel);
@@ -2249,7 +2298,7 @@ function receiptLegacyNumbers(note){
 function assemblePurchase(form,original,amountForRecord){
  const f=form.elements,lines=form.lines;
  const receipt=lines.length>1?(original[0]?.receipt||uid()):null;
- const shared={at:f.date.value+(f.time.value?'T'+f.time.value.slice(0,5):''),shop:f.shop.value.trim(),place:f.place.value.trim()||(form.point?pointText(form.point):''),...(form.point?{point:form.point}:{}),note:f.note.value.trim(),bought:f.bought.checked,...(receipt?{receipt}:{})};
+ const shared={at:f.date.value+(f.time.value?'T'+f.time.value.slice(0,5):''),shop:f.shop.value.trim(),place:f.place.value.trim()||(form.point?pointText(form.point):''),...(form.point?{point:form.point}:{}),...(form.mapLink?{mapLink:form.mapLink}:{}),note:f.note.value.trim(),bought:f.bought.checked,...(receipt?{receipt}:{})};
  const list=[];
  for(const line of lines){
    const price=cents(line.price.value.trim()),qty=Number(line.qty.value);
@@ -2370,7 +2419,7 @@ function orderedItems(rows,scope){
  return items.sort(asc?(a,b)=>recent(b,a):recent)
 }
 function ratingRows(rows,scope,dated){
- return '<div class="rows ratedRows">'+orderedItems(rows,scope).map(r=>item(r,dated)).join('')+'</div>'
+ return '<div class="rows ratedRows">'+orderedItems(rows,scope).map(r=>scope==='home'?purchaseCard([r],dated,true):item(r,dated)).join('')+'</div>'
 }
 function orderedGroups(groups,scope){
  const {field,asc}=sortState(scope),price=field==='p',sign=asc?1:-1;
@@ -2396,8 +2445,8 @@ function sortedReceipts(rows,scope){
 }
 function orderedHome(rows){
  if(sortState('home').field==='r')return ratingRows(rows,'home',date!==homeEnd)
- if(sortState('home').field==='p')return '<div class="rows">'+receiptRows(sortedReceipts(rows,'home'),date!==homeEnd)+'</div>';
- return homeRows(rows.sort(sortState('home').asc?(a,b)=>recent(b,a):recent))
+ if(sortState('home').field==='p')return '<div class="rows">'+receiptRows(sortedReceipts(rows,'home'),date!==homeEnd,true)+'</div>';
+ return homeRows(rows.sort(sortState('home').asc?(a,b)=>recent(b,a):recent),date!==homeEnd,true)
 }
 // Project each dated purchase onto the same period budget, once per receipt.
 function spendingGroups(report){
@@ -2645,47 +2694,176 @@ function parsePoint(s){
 const pointText=p=>p.map(n=>n.toFixed(6)).join(', ');
 function locationField(val){
  return '<div class="field placeField"><label class="entryCaption" for="placeName">'+ui('地點','Location')+'</label><div><input id="placeName" name="place" maxlength="160" placeholder="'+ui('例：中壢區','e.g. Taipei')+'" value="'+esc(val.place)+'">'+
- '<button type="button" id="mapButton" class="pale" aria-haspopup="dialog" aria-label="'+ui('從地圖選擇地點','Choose on map')+'">'+ic('MapPS',21)+'</button></div></div>'+
- '<div class="pinInfo" hidden><button type="button" class="pinEdit">'+ic('PinPS',17)+'<span></span></button><button class="pinClear" type="button" aria-label="'+ui('移除座標','Remove pin')+'">'+ic('X',17)+'</button></div>'
+ '<button type="button" id="mapButton" class="pale" aria-label="'+teach('開啟地圖|Open Maps|打开地图|地図を開く|지도 열기')+'">'+ic('MapPS',21)+'</button></div></div>'+
+ '<div class="pinInfo" hidden><div class="savedPoint">'+ic('PinPS',17)+'<span></span></div><button class="pinClear" type="button" aria-label="'+ui('移除座標','Remove pin')+'">'+ic('X',17)+'</button></div>'
 }
-// An address or a map viewport is not a pin. Resolve only explicit targets
-// locally, without submitting ledger text or following stored short URLs.
+// A saved pin always wins. A camera, search bias or route is not a store pin.
+function shortMapLink(url){
+ return url.length<=2000&&/^https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.apple\/p\/)[a-zA-Z0-9_-]{3,160}(?:\?[^\s]*)?$/.test(url)
+}
+function trustedPlaceLink(value){
+ if(typeof value!=='string'||value.length>5000)return '';
+ const link=mapUrl(value)?.[0]||'';
+ if(!link||/https?:\/\//i.test(value.slice(value.indexOf(link)+link.length)))return '';
+ if(shortMapLink(link))return link;
+ try{
+  const u=new URL(link);
+  if(u.username||u.password||u.port||u.protocol!=='https:')return '';
+  if(u.hostname==='maps.apple.com')return link;
+  if(!/^(?:(?:www|maps)\.)?google\.(?:com|com\.tw|co\.jp|com\.hk)$/.test(u.hostname))return '';
+  if(/^\/maps(?:\/|$)/.test(u.pathname)||u.hostname.startsWith('maps.')&&u.pathname==='/')return link
+ }catch{}
+ return ''
+}
+function mapTarget(u,path){
+ const apple=u.hostname==='maps.apple.com',params=u.searchParams,get=k=>params.get(k)||'';
+ if(/\/(?:dir|directions|preview\/directions)(?:\/|$)/i.test(path)||get('origin')||get('saddr')||get('map_action')||get('layer')==='c')return null;
+ const points=[],add=p=>{if(p)points.push(p)};
+ const q=get('q');
+ if(apple){
+  add(parsePoint(get('coordinate')));
+  add(parsePoint(get('daddr')));
+  if(q&&!get('address')&&!get('daddr')&&!get('coordinate'))add(parsePoint(get('ll')))
+ }else{
+  // Read explicit place payloads only, never arbitrary URL parameters or /@lat,lng.
+  const blocks=[path.split('/data=').slice(1).join('/data='),...params.getAll('data')];
+  for(const block of blocks){
+   const pairs=[...block.matchAll(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)(?=!|\/|$)/g)];
+   if(pairs.length!==(block.match(/!3d/g)||[]).length)return null;
+   for(const pair of pairs){
+    const p=parsePoint(pair[1]+','+pair[2]);if(!p)return null;add(p)
+   }
+  }
+  if(!get('query_place_id')&&!get('place_id')&&!get('cid')&&!get('ftid')){
+   add(parsePoint(path.match(/\/(?:place|search)\/([^/]+)/)?.[1]||''))
+  }
+ }
+ if(!get('query_place_id')&&!get('place_id')&&!get('cid')&&!get('ftid')){
+  for(const key of ['q','query']){
+   if(params.getAll(key).length>1)return null;
+   const v=get(key).trim(),loc=v.match(/^loc:\s*(.+?)(?:\s*\([^()]*\))?$/i);
+   add(parsePoint(loc?loc[1]:v))
+  }
+ }
+ const first=points[0];
+ return first&&points.every(p=>p[0]===first[0]&&p[1]===first[1])?first:null
+}
 function savedPlacePoint(text){
- const typed=parsePoint(text)
- if(typed)return typed
- const hit=mapUrl(text)
- if(!hit)return null
- const target=parseMapPlace(text,'',true)
- return target?.point||null
+ return parsePoint(text)||parseMapPlace(text)?.point||null
+}
+// Rebuild an official Maps destination. Never navigate the app WebView to a stored string.
+function officialGoogle(raw){
+ if(!raw||raw.length>2600||/[\\\u0000-\u0020]/.test(raw))return '';
+ try{
+  const u=new URL(raw);
+  if(u.protocol!=='https:'||u.username||u.password||u.port)return '';
+  if(shortMapLink(raw)&&/^(maps\.app\.goo\.gl|goo\.gl)$/.test(u.hostname))return u.origin+u.pathname;
+  if(!/^(?:(?:www|maps)\.)?google\.(?:com|com\.tw|co\.jp|com\.hk)$/.test(u.hostname))return '';
+  const path=u.pathname==='/'?'/maps':u.pathname;
+  if(!/^\/maps(?:\/(?:place|search)(?:\/[^?#]*)?|\/?)$/.test(path)||/%(?:0a|0d|5c)|https?(?::|%3a)/i.test(path))return '';
+  const safe=new URL('https://www.google.com'+path);
+  for(const key of ['api','query','query_place_id','q','place_id','cid','ftid','data','hl']){
+   if(u.searchParams.getAll(key).length>1)return '';
+   const v=u.searchParams.get(key);
+   if(v&&!/https?:|[\u0000-\u001f\\]/i.test(v))safe.searchParams.set(key,v)
+  }
+  const payload=/^\/maps\/place\/[^/@]/.test(path)||['cid','place_id','ftid','query_place_id'].some(k=>safe.searchParams.has(k));
+  return payload&&safe.href.length<3000?safe.href:''
+ }catch{return ''}
+}
+function recordMapUrl({shop,place,link,point}){
+ const apple=!window.PriceMaps&&(/iP(ad|od|hone)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const original=officialGoogle(link);
+ const parsed=link&&parseMapPlace(link);
+ const clean=v=>v&&!mapUrl(v)&&!parsePoint(v)?v.trim():'';
+ const name=clean(shop)||clean(parsed?.shop),address=clean(place)||clean(parsed?.place);
+ const key=[name,address!==name?address:''].filter(Boolean).join(' ');
+ const coords=point?.join(',');
+ const query=encodeURIComponent;
+ if(apple){
+  if(coords)return 'https://maps.apple.com/?ll='+coords+'&q='+query(name||address||coords);
+  if(original&&!address&&!name)return original;
+  if(key)return 'https://maps.apple.com/?q='+query(key);
+  if(link&&shortMapLink(link)&&link.startsWith('https://maps.apple/p/'))return link.split('?')[0];
+  return 'https://maps.apple.com/'
+ }
+ if(original&&(!point||parsed?.point&&parsed.point.every((x,i)=>x===point[i])))return original;
+ if(!coords&&!key)return 'https://www.google.com/maps/';
+ return 'https://www.google.com/maps/search/?api=1&query='+query(coords||key)
 }
 function bindLocation(form,val){
  const input=form.elements.place,summary=form.querySelector('.pinInfo'),open=form.querySelector('#mapButton');
+ const shopField=form.elements.shop.closest('.field');
+ shopField.classList.add('shopField');
+ const container=shopField.parentElement;
+ const lines=container.querySelector('.lineItems');
+ for(const el of [shopField,input.closest('.placeField'),summary])container.insertBefore(el,lines);
+ const context=()=>{
+  const shop=form.elements.shop.value,place=input.value;
+  const link=trustedPlaceLink(place)||form.mapLink||trustedPlaceLink(shop);
+  const point=form.point||parsePoint(place)||savedPlacePoint(link);
+  return {shop,place,link,point}
+ };
+ input.addEventListener('blur',()=>{input.scrollLeft=0});
  form.point=isPoint(val.point)?val.point:null;
+ form.mapLink=trustedPlaceLink(val.mapLink);
  const hint=input.placeholder;
  if(form.point&&pointText(form.point)===input.value)input.value='';
  function sync(){
   summary.hidden=!form.point;
   input.placeholder=form.point?ui('補充地名','Place name'):hint;
   summary.querySelector('span').textContent=form.point?pointText(form.point):'';
-  open.classList.toggle('pinned',!!form.point);
  }
  function setPoint(p,store){
-  if(store?.restore){form.elements.shop.value=store.shop;input.value=store.place}
-  else if(store?.shop||store?.place){
-   if(store.shop)form.elements.shop.value=store.shop;
-   input.value=store.place||''
+  const shop=form.elements.shop;
+  if(store){
+   const same=!store.shop||shop.value.trim()===store.shop;
+   if(store.shop)shop.value=store.shop;
+   if(store.place)input.value=store.place;
+   else if(!same&&form.point&&p)input.value='';
+   form.mapLink=store.mapLink||'';
+   if(!p&&same&&!store.place)p=form.point
   }
-  if(!store?.restore&&parsePoint(input.value))input.value='';
-  form.point=p;
-  sync();
+  if(p&&parsePoint(input.value))input.value='';
+  form.point=p;sync()
  }
  input.addEventListener('input',()=>{
-  if(form.point){const typed=savedPlacePoint(input.value);if(typed)form.point=typed;sync()}
+  const typed=savedPlacePoint(input.value);
+  if(!form.point||typed)form.mapLink='';
+  if(form.point&&typed)form.point=typed;
+  sync()
  });
- summary.querySelector('.pinClear').onclick=()=>setPoint(null);
- open.onclick=summary.querySelector('.pinEdit').onclick=()=>pickPoint(form.point||savedPlacePoint(input.value),setPoint,{shop:form.elements.shop.value,place:input.value,original:form.point,restore:true});
+ form.elements.shop.addEventListener('input',()=>{if(!form.point)form.mapLink=''});
+ summary.querySelector('.pinClear').onclick=()=>{
+  form.mapLink='';
+  if(savedPlacePoint(input.value))input.value='';
+  setPoint(null)
+ };
+ // Android share is independent of the editor's external map shortcut.
+ form.importSharedPlace=()=>{const info=context();pickPoint(info.point,setPoint,info)};
+ // Handle complete pasted Maps links before the address field's 160-character limit.
+ input.addEventListener('paste',event=>{
+  const text=event.clipboardData?.getData('text/plain')?.trim();
+  const url=trustedPlaceLink(text);
+  if(!url||text.length>5000)return;
+  const item=parseMapPlace(text);
+  if(!item&&url.length>160)return;
+  event.preventDefault();
+  const shop=form.elements.shop;
+  if(!shop.value.trim()&&item?.shop)shop.value=item.shop;
+  form.mapLink=url;
+  form.point=item?.point||null;
+  input.value=item?.place||(url.length<=160?url:item?.shop||pointText(form.point));
+  input.scrollLeft=0;
+  sync()
+ });
+ open.onclick=()=>{
+  const url=recordMapUrl(context());
+  if(window.PriceMaps)window.PriceMaps.open(url);else window.open(url,'_blank','noopener,noreferrer')
+ };
  sync()
 }
+
 const mapLimit=85.05112878;
 const mapClamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 function projectPoint([lat,lng],z){
@@ -2701,7 +2879,7 @@ function pickPoint(initial,accept,context){
  dlg.id='pinMap';dlg.setAttribute('aria-labelledby','pinHeading');
  const control=(key,icon,label)=>'<button type="button" data-map="'+key+'" title="'+label+'" aria-label="'+label+'">'+ic(icon,22)+'</button>';
  dlg.innerHTML='<div class="bar dlgtitle"><h2 id="pinHeading">'+ui('選擇地點','Choose location')+'</h2>'+control('close','X',ui('關閉','Close'))+'</div>'+
- placeWidgets()+'<div class="mapOrigin" hidden><b></b><span></span></div>'+
+ placeWidgets()+'<div class="mapOrigin" hidden><b></b><span></span><div class="mapLookup"></div></div>'+
  '<div class="mapFrame"><div class="mapSurface" tabindex="0" role="region" aria-label="'+ui('地圖，方向鍵移動，正負鍵縮放','Map. Use arrows to pan and plus or minus to zoom')+'"></div>'+
  '<div class="poiMarkers"></div><div class="crosshair">'+ic('PinPS',38)+'</div><div class="mapControls">'+control('locate','LocatePS',ui('定位','My location'))+control('in','Plus',ui('放大','Zoom in'))+control('out','Minus',ui('縮小','Zoom out'))+'</div>'+
  '<a class="mapCredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'+
@@ -2714,22 +2892,23 @@ function pickPoint(initial,accept,context){
  const surface=dlg.querySelector('.mapSurface'),output=dlg.querySelector('output'),status=dlg.querySelector('small[role=status]'),retry=dlg.querySelector('.tileRetry');
  const action=k=>dlg.querySelector('[data-map="'+k+'"]');
  // Zoom out to show the island if no location has been supplied.
- let zoom=initial?16:7,center=initial||[23.75,120.95],ticket=0,frame=0,resize;
+ let zoom=initial?17:7,center=initial||[23.75,120.95],ticket=0,frame=0,resize;
  const tiles=new Map(),pointers=new Map();
  const source=dlg.querySelector('.mapOrigin'),pin=dlg.querySelector('.crosshair')
  const place=context.place.trim(),named=place&&!mapUrl(place)&&!parsePoint(place)?place:''
- const unresolved=!initial&&!!place
+ const unresolved=!initial
  let waiting=unresolved
  const setOrigin=()=>{
    const linked=dlg.classList.contains('linkOnly')
-   source.hidden=linked||!(waiting||initial&&center===initial)
+   source.querySelector('.mapLookup').hidden=!waiting
+   source.hidden=linked||!(waiting&&(place||context.shop.trim()||context.link)||initial&&center===initial)
    pin.hidden=waiting
    dlg.querySelector('.pinValue').hidden=waiting
    if(source.hidden)return
    source.querySelector('b').textContent=waiting?
-     teach('尚無座標，請點地圖選位置或貼上含座標的連結。|No pin yet. Tap the map or paste a link with coordinates.|尚无坐标，请点地图选位置或粘贴含坐标的链接。|座標がありません。地図をタップするか、座標付きリンクを貼り付けてください。|좌표가 없습니다. 지도를 누르거나 좌표가 있는 링크를 붙여 넣으세요.'):
+     teach('尚未標記位置|No saved pin|尚未标记位置|未設定の場所|저장된 핀 없음'):
      teach('已選地點|Selected location|已选地点|選択した場所|선택한 위치')
-   source.querySelector('span').textContent=named||context.shop
+   source.querySelector('span').textContent=[mapUrl(context.shop)?'':context.shop,named].filter(Boolean).join(' · ')
  }
  dlg.waitingForPin=()=>waiting
  setOrigin()
@@ -2820,12 +2999,11 @@ function pickPoint(initial,accept,context){
   accept(chosen,store);dlg.close()
  };
  dlg.onclose=()=>{resize?.disconnect();cancelAnimationFrame(frame);tiles.clear();dlg.remove()};
- let previewed=false;
+ // Keep all previews in the dialog until the user actually applies the selection.
  dlg.invalidateLocation=()=>{ticket++;status.textContent=""};
  const shops=merchantControls(dlg,center,move,context,p=>{
   dlg.classList.toggle('linkOnly',!!p&&!p.point);
-  if(p){accept(p.point,p);previewed=true}
-  else if(previewed){accept(context.original,context);previewed=false}
+  setOrigin()
  });shops.refresh(center,zoom);
  if(typeof ResizeObserver==='function'){resize=new ResizeObserver(draw);resize.observe(surface)}
  paint()
@@ -2953,32 +3131,21 @@ function splitMapName(value){
  const rev=full.match(/^(.+?)[,，\s]+((?:\d{3,6}\s*)?[\u3400-\u9fff]{2,4}[縣市].+號.*)$/);
  return rev?[rev[1],rev[2]]:[full,'']
 }
-function parseMapPlace(raw,label='',explicitOnly=false){
- const text=String(raw).slice(0,5000),hit=mapUrl(text);
- if(!hit)return null;
- let u;
- try{u=new URL(hit[0])}catch{return null}
- if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
- const apple=u.hostname==='maps.apple.com';
- if(!apple&&!/^(?:(?:www|maps)\.google\.(?:com|com\.tw|co\.jp|com\.hk)|maps\.app\.goo\.gl|goo\.gl)$/.test(u.hostname))return null;
- const get=k=>u.searchParams.get(k)||'';
- if(explicitOnly&&['maps.app.goo.gl','goo.gl'].includes(u.hostname))return null;
- const coordinate=get('coordinate')||(explicitOnly?(apple&&get('q')?get('ll'):''):(get('ll')||get('sll')));
- let name=get('name'),address=get('address'),point=parsePoint(coordinate);
- const q=get('q')||get('query');
- if(parsePoint(q))point=parsePoint(q);else if(q&&!name&&q!==address)name=q;
- if(apple&&!name&&get('daddr')&&!get('saddr')){
-   const target=get('daddr');if(parsePoint(target))point=parsePoint(target);else address=target
- }
+function parseMapPlace(raw,label=''){
+ const text=String(raw).slice(0,5000),link=trustedPlaceLink(text);
+ if(!link)return null;
+ const u=new URL(link),short=shortMapLink(link),hit=mapUrl(text);
+ const get=k=>short?'':u.searchParams.get(k)||'';
  let path;
  try{path=decodeURIComponent(u.pathname.replace(/\+/g,' '))}catch{return null}
+ const point=short?null:mapTarget(u,path);
+ const q=get('q')||get('query');
+ let name=get('name'),address=get('address');
+ if(q&&!parsePoint(q)&&!name&&q!==address)name=q;
+ if(u.hostname==='maps.apple.com'&&!name&&get('daddr')&&!get('saddr')&&!parsePoint(get('daddr')))address=get('daddr');
  const slug=path.match(/\/place\/([^/]+)/)?.[1];
  if(!name&&slug&&!parsePoint(slug))name=slug;
  if(/^(?:place_id:|0x[0-9a-f]+:0x|loc:|cid:)/i.test(name))name='';
- if(explicitOnly&&(path+u.search).split('!3d').length>2)return null;
- const xy=(path+u.search).match(/!3d(-?[\d.]+)!4d(-?[\d.]+)/);
- if(xy)point=parsePoint(xy[1]+','+xy[2]);
- if(!point&&slug)point=parsePoint(slug);
  const lines=text.slice(0,hit.index).trim().split(/\r?\n/).filter(Boolean);
  const good=v=>v&&!/https?:|google maps|google 地圖|apple maps|^maps$|^https?$/i.test(v);
  const [shop,where]=splitMapName(name);
@@ -3009,7 +3176,7 @@ function merchantControls(dlg,initial,move,context,preview){
  provider.innerHTML=apple?ic('MapPS',24):'<img width="30" height="30" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAIFUlEQVR42u2cfUwTZxzHbwONJs51JlPEueE2M99AXlpfUOEAN9+mtneg02UTN3VuiZOJZhpUQAF1mU4zo5tTIRtwbScWp1GkTMxenPtjg7hs2RIy1CXyKkUpYkV9dg+lWqAtd+3zHHfl+SXfYNI2Xj7fu9/v+zx3LUWRIkWKFClSMi1VikUV9FFDbPCGunReuSNTa8uDU2sreIEu2lBrga/xMsH3ws/AzxKCXlRQSk1IB3BXoEVqVGrtZTrbup7e1RZCyPYGPrV+RecZDlApYrulNT7bCqDisqzldJZ1BSHdrYJT67QjN9RWowQPFZZ2EzjgOysu21pNjODr2U314ajPeIfGbWl0Cb+LEfCKyLaG98+z3t7jAQ6N2VQPYrOsvRrwWK3p/SrV4DrroZ7fVCcSvtPVkAFU/t9yMPR6h57bWAuid9wWDf+xCS0Wv21JED7M6rjgQ2nSb3kN369NkAJ++DaLz/D90gQp4AtJPP3SBAsdrro6e+bfce9fAjgTD2r4TuuFCkUP5roEdXF9ggZcmz3j7trkAhnETW/UYlIk/IZ4dQqE76wdy/fJJvGIVLLSWk9Ifbza0t0AqK8SN4NX1lf5bMC0zFtSwbfPAyW1Ih50niv4Dv3w+lKfTIjc3iwZfKeFWp4yWs9sNe0JvkMVcxcAb4YzjsQjVJoj2fJPRXzruSjEAKiqV2nw5iqTYPhjNzf0Gfxpx7fXqzn2G/n3foHwnbXx7SMySTyuFX0oH6j1LC+mfbIxaZRie78nweHsKfHM2tEC4rOsV3ml0Dtb6O7/N1w08ZExg+/VlSjhzzpwoRO+XVEcs1vGBqibvTXA03Cennn7Bp3TqhV6HDA2dpjlI/zYT68ANbe0uwE3ZAm/MSFK6wt8ZxOch3PY1qafvImA8DN8fCz2Fj69+xrQFCR3ge9QpFEbJcPhq9mPwoDOlbNNu6bE+vLHDcW+HheMj6IjZ04jmPL1OpfwO6+CnXI0oBKVAVCNTFgJqmMTOxemHdvpFn6HOOZX2W26IYWfGGq17X8mDNXxwUdS+AHdLCjxHD7qGT68AvSsjQLUE4pbfAlRw/yIh7aiQciTBkxIvcGfeaC0V/iP5oBeN15O7ScZEXzQlv8UAOUU8n0X+1XgHn7M3t/51rJEsAFqve4N+Ww7x6szUBhg3TcctJsDL+I6TnezgN5TDdQFb4mA39GGNvuVAdackaC9LBAakIHrOF21obicBj7xfCAKfueqeI8i939c6VbKi3b4vO5/H5AslQFx2bfB1Nw0L+DDKMoe8QsDmpZNfAS/8wqgcR0n3MJwNmD6lwe9gt/ZgoyKN6BRFwbunRkomQFwH8kBf8bBk17Dl6EB4lfBjsTTBb5EMyBm3y984kn00QAmV9FD+M6hYT3h87pXFoDtzhPcG4r95B+gLlzuE3z7apg9qFgDOuKmC/h2BViwzYBdN4Amf7Xv8KEMTLqcWlCyN4nHnXAkIXpX7aopeRvRwIctyMDK5/sFQrcimlaO6xV+ZxuqRgo/A6imHs+0oIIPpTHqYhW1GQfjZo/E40kIh7EmNy0fJXyoSYWLRijmbpjbxNNbKyoL0Pp6XO8U0e/yieUhUgM45roMb0e6vx/cdlwlGj6KeWA6O2abRs/cRX328zohxxsyyeITj+B29JmYHVL+vSFVJU+XJBgW2jDAh2uAdbIzwNUjKUISj3AFWDqMKKXC3YLnX4PvaTEPsCz7djbAAd8+gJOCKDmW85aEZe1YhPB7piT+bzlvisn+t+Pflo7XzIEg5WQ0Nvi8Kii5lqMNNS2ZZBOVeBBq/6lQnPBBpJ5Jka0BMI7WzYmst50Y3CfwT58JwQqf7/2tE4xJQyg5l80wcEtfwP+tZDhW+LLb//GQQFTt5oBmKeFfOz8UxBkWYj77WZtsh2/3gqtYqeA3lw4COuMc7Gd/FMceppRUfFK5ihv+XT7xrCmKwQ9fz1gmGpOGKcoAuILFbUCmSY2/79tvwL9HKbHgIya44HOnx0oDn2N/ppRacEsAx0C+fDYIaPSMFAbcn1zITqSUXKhbUdV5FYjVL5Lk7Jf1lzHEtaKAYhTwb5YOBguNc6WBr2cq6XI60C8MgGsDX1NRm3kAWHmClgp+a0QR8wLlTwWf9/HFgDTTFIkSDwsiOUZH+WPdMz+Z4g38Y9+Nlww+v+LdS/lzwed+xMAvOztaQvjMBcrfyz4PAiuFwP+zZBiI1mulMuDfcJNWRfWHErI+qDEPAXON86WCfyfCuHgC1Z/K01C2mgcCnLcUez7lxrJUfyxXQ1mCW4rd93m+oPpzdR/Kn5+aJGXiueI3iy0UQxn3LcVu8Js13OLRFCn7UL58bkSNdG0HGpD4GiHvVOFcYnQUxz6QaJNtGyHuouBXPyWAf4aQ9lBqjjmH7+YKc132j5X0eSviV6M8qP+wnP1G3UxCWEBFGtg5GAzIImTFzAOOzUO4yfYXZUwKIFRF1NT8eUP5gVmH4HmeB5GFbBgh6s1VYGC1CFJPDiHpWyq66MNqt366MWkwoejLQNbrxnv7Ha9IjkkmBJEs0JijfvVFCqVVBLcoGP5qrTgDtPMIObRXgYjv+jJ/EGKoDTAuDhVxh2sZIYZlccb8KGC/p1FWPynpZ4lopQADsgkpTAV3MnvP/tqXCCmsw5g9TaJnX7Yhjl3t/jd8mK2EEOYKLVjwjLuVcZgxaQwhJE0aKnUxfC8RMlKtjA1MTE8DEmlCRsqrwMCk8uBr4I5nFKf7kBAhRYoUKVJKq/8BpFfc1Vh4Nk0AAAAASUVORK5CYII=">';
  provider.onclick=()=>{
    const address=mapUrl(context.place)||parsePoint(context.place)?'':context.place.trim();
-   const q=search.value.trim()||(dlg.waitingForPin()?address:'')||context.shop||address;
+   const q=search.value.trim()||(dlg.waitingForPin()?queryLabel:'')||(!mapUrl(context.shop)&&context.shop.trim())||address;
    const loc=level>=14?center.map(x=>x.toFixed(5)).join(','):'';
    const url=apple?'https://maps.apple.com/'+(q?'?q='+encodeURIComponent(q):'?q='+encodeURIComponent(loc||merchantText('nearby')))+(loc?'&ll='+loc:''):
     q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):
@@ -3017,6 +3184,24 @@ function merchantControls(dlg,initial,move,context,preview){
    if(android)window.PriceMaps.open(url);else window.open(url,'_blank','noopener,noreferrer');
    feedback.textContent=merchantText(android?'shareBack':'pasteBack')
  };
+ // Text-only records never trigger a remote lookup on open. Use the existing
+ // provider, or let the user explicitly resolve a previously saved short link.
+ const lookup=find('.mapLookup');
+ function lookupButton(label,click){
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=click;lookup.appendChild(b)
+ }
+ const linked=context.link&&parseMapPlace(context.link);
+ const queryLabel=(!mapUrl(context.place)&&context.place.trim())||(!mapUrl(context.shop)&&context.shop.trim())||linked?.place||linked?.shop;
+ if(queryLabel)lookupButton(teach('搜尋商家|Search maps|搜索商家|地図で検索|지도에서 검색'),()=>provider.click());
+ if(context.link){
+  if(android&&shortMapLink(context.link)&&typeof window.PriceMaps.expand==='function'){
+   lookupButton(teach('讀取原連結|Resolve saved link|读取原链接|保存リンクを確認|저장된 링크 확인'),()=>importMap(context.link))
+  }else if(!android){
+   lookupButton(teach('開啟原連結|Open saved link|打开原链接|元のリンクを開く|원래 링크 열기'),()=>window.open(context.link,'_blank','noopener,noreferrer'))
+  }else if(!queryLabel){
+   lookupButton(teach('查看原連結|Show saved link|查看原链接|リンクを表示|링크 보기'),()=>{pasteBox.value=context.link;pasteBox.focus();pasteBox.select()})
+  }
+ }
  const message=find('.linkStatus');
  let deadline,importing=false;
  function resetLink(){
@@ -3034,13 +3219,15 @@ function merchantControls(dlg,initial,move,context,preview){
    if(!text.trim()){draw();return}
    apply.disabled=true;
    const url=mapUrl(text)?.[0]||'';
-   const short=/^https:\/\/(?:maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.apple\/p\/)[a-zA-Z0-9_-]{3,160}(?:\?[^\s]*)?$/.test(url)&&url.length<=2000;
+   const short=shortMapLink(url);
    function complete(dest){
+     if(!dlg.open)return;
      clearTimeout(deadline);linkCallback=null;
      const p=parseMapPlace(dest?text.replace(url,()=>dest):text,title);
      if(!p){
        showLink(merchantText(!short?'missingPlace':android?'linkFail':'longURL'));return
      }
+     p.mapLink=trustedPlaceLink(text);
      pasteBox.blur();pasteBox.value='';
      importing=true;
      choose(p);
@@ -3079,7 +3266,7 @@ function merchantControls(dlg,initial,move,context,preview){
      btn.onclick=()=>choose(p);list.appendChild(btn);
      if(i>8||!p.point||on)continue;
      const [px,py]=projectPoint(p.point,level),x=w/2+px-cx,y=h/2+py-cy;
-     if(x<18||y<18||x>w-64||y>h-28||used.some(a=>Math.hypot(x-a.x,y-a.y)<34))continue;
+     if(x<18||y<18||x>w-64||y>h-28||Math.hypot(x-w/2,y-h/2+16)<32||used.some(a=>Math.hypot(x-a.x,y-a.y)<34))continue;
      used.push({x,y});
      const b=document.createElement('button');b.type='button';b.className='storePin';b.textContent=i+1;b.setAttribute('aria-label',p.shop);
      b.style.left=x+'px';b.style.top=y+'px';b.onclick=()=>choose(p);markers.appendChild(b)
@@ -3094,7 +3281,7 @@ function merchantControls(dlg,initial,move,context,preview){
    if(!keep){resetLink();pasteBox.value='';active=null;apply.textContent=ui('使用此地點','Use location');feedback.textContent=''}
    if(!keep||!items.length){list.hidden=true;items=[]}
    markers.replaceChildren();
-   search.hidden=z<15;
+   search.hidden=z<15;dlg.classList.toggle('mapDetail',z>=15);
    if(z<15){if(!active)feedback.textContent=merchantText('zoomShop');if(active)draw();return}
    timer=setTimeout(async()=>{
      if(!active)feedback.textContent=merchantText('loadingShop');
@@ -3127,7 +3314,7 @@ function readSharedShop(){if(practice)return;
  if(!document.querySelector('#entry'))editor();
  if(document.querySelector('#fxPanel[open]'))document.querySelector('#fxPanel').close();
  const opened=document.querySelector('#pinMap[open]');
- if(!opened)document.querySelector('#mapButton').click();
+ if(!opened)document.querySelector('#entry')?.importSharedPlace?.();
  document.querySelector('#pinMap[open]')?.receiveShop(text,title)
 }
 
@@ -3171,8 +3358,8 @@ function lessons(){
  step('#entry [name=product]','商品名稱|Item name|商品名称|商品名|상품명','輸入商品名稱，例如**茶**，再按確認。|Enter a name like **Tea** and confirm.|输入商品名称，例如**茶**，再按确认。|**お茶**などの商品名を入力して確認します。|**차** 등 상품명을 입력하고 확인하세요.',null,{input:v=>!!v.trim()}),
  step('#entry [name=price]','單價|Unit price|单价|単価|단가','輸入 **35**，再按確認，設定單價。|Enter **35** and confirm the price.|输入 **35**，再按确认，设置单价。|単価に **35** と入力して確認します。|단가에 **35**를 입력하고 확인하세요.',null,{input:v=>cents(v.trim())===3500}),
  step('#entry .boughtTick','已購買|Bought|已购买|購入済み|구매 완료','新紀錄已勾選**已購買**，儲存後會計入支出。只記價格時可取消勾選。|New entries start with **Bought** checked. Uncheck it to save a price without spending.|新记录已勾选**已购买**，保存后计入支出。只记价格时可取消勾选。|新規記録は**購入済み**です。価格だけを記録するときはチェックを外します。|새 기록은 **구매 완료**가 선택됩니다. 가격만 저장하려면 선택을 해제하세요.',null,see),
- step('#entry .save','儲存紀錄|Save entry|保存记录|記録を保存|기록 저장','點**儲存紀錄**，把商品放到練習首頁。|Tap **Save entry** to see it on the practice home screen.|点**保存记录**，把商品放到练习首页。|**保存**をタップして練習用のホームに追加します。|**저장**을 눌러 연습 홈에 추가하세요.',()=>!modal.open&&data.records.length===1&&data.records[0].bought&&data.records[0].price===3500&&!!$('#periodRecords .amount'),{form:'#entry'}),
- step('#periodRecords .amount','核對支出|Check the amount|核对支出|支出を確認|지출 확인','這筆商品顯示 **NT$35**，已列入支出。|The **NT$35** purchase now counts as spending.|这笔商品显示 **NT$35**，已列入支出。|**NT$35** が支出に加わりました。|**NT$35**가 지출에 포함됐습니다.',null,see)
+ step('#entry .save','儲存紀錄|Save entry|保存记录|記録を保存|기록 저장','點**儲存紀錄**，把商品放到練習首頁。|Tap **Save entry** to see it on the practice home screen.|点**保存记录**，把商品放到练习首页。|**保存**をタップして練習用のホームに追加します。|**저장**을 눌러 연습 홈에 추가하세요.',()=>!modal.open&&data.records.length===1&&data.records[0].bought&&data.records[0].price===3500&&!!$('#periodRecords .purchaseTop b'),{form:'#entry'}),
+ step('#periodRecords .purchaseTop b','核對支出|Check the amount|核对支出|支出を確認|지출 확인','這筆商品顯示 **NT$35**，已列入支出。|The **NT$35** purchase now counts as spending.|这笔商品显示 **NT$35**，已列入支出。|**NT$35** が支出に加わりました。|**NT$35**가 지출에 포함됐습니다.',null,see)
  ]),
  topic('Wallet','記帳與預算|Budget & spending|记账与预算|家計簿と予算|가계부와 예산',[
  step('nav [data-id="2"]','記帳|Budget|记账|家計簿|가계부','點**記帳**，查看練習帳本的支出。|Tap **Budget** to view practice expenses.|点**记账**，查看练习账本的支出。|**家計簿**を押して練習用の支出を見ます。|**가계부**를 눌러 연습 지출을 봅니다.',()=>tab===2),
@@ -3212,7 +3399,7 @@ function lessons(){
  step('#entry .lineRows','核對品項|Review items|核对商品|品目を確認|항목 확인','核對**品名、單價和數量**。只讀到總額時，可自行補品項。|Check **items, prices and quantities**. Add missing items if only a total appears.|核对**品名、单价和数量**，可手动补全。|**品名・単価・数量**を確認し、不足分は手入力できます。|**품명, 단가, 수량**을 확인하고 누락된 항목은 입력하세요.',null,see),
  step('#entry #cost','確認總額|Check the total|确认总额|合計を確認|합계 확인','兩項合計應為 **NT$80**。|The two items should total **NT$80**.|两项合计应为 **NT$80**。|合計は **NT$80** です。|두 항목의 합계는 **NT$80**입니다.',null,see),
  step('#entry .save','發票入帳|Save receipt|发票入账|レシートを保存|영수증 저장','點**儲存紀錄**，把這兩項存成一筆消費。|Tap **Save** to record one purchase.|点**保存记录**，记为一笔消费。|**保存**で1件の支出にします。|**저장**을 눌러 한 건으로 기록하세요.',()=>!modal.open&&data.records.length===2,{form:'#entry'}),
- step('#periodRecords .row','查看發票紀錄|Review purchase|查看发票记录|購入記録を見る|구매 기록 확인','首頁顯示**一筆消費**，點項目數可以展開明細。|Home shows **one purchase**. Tap its item count for details.|首页显示**一笔消费**，点项数查看明细。|ホームに**1件の支出**が表示され、点数で明細が開きます。|홈에 **한 건**으로 표시돼요. 항목 수를 눌러 상세 내역을 봅니다.',null,see)
+ step('#periodRecords .row','查看發票紀錄|Review purchase|查看发票记录|購入記録を見る|구매 기록 확인','首頁顯示**一筆消費**。單品直接顯示明細，多項可點項目數展開。|Home shows **one purchase**. A single item stays open. For multiple items, tap the count to expand.|首页显示**一笔消费**。单品直接显示明细，多项可点项数展开。|ホームに**1件の支出**が表示されます。1品なら常に明細が開き、複数のときは点数をタップして開きます。|홈에 **한 건**으로 표시돼요. 상품이 하나면 항상 펼쳐지고 여러 개면 개수를 눌러 펼칠 수 있어요.',null,see)
  ])]
 }
 const richStep=text=>esc(text).replace(/\*\*(.*?)\*\*/g,'<b>$1</b>')
@@ -3222,11 +3409,14 @@ function lessonMenu(){
 }
 function homeEntryManual(q){
  const items=[
+  [ui('選擇日期','Choose dates'),teach('點日期，切換月份並選一天，再按「完成」。取消會保留原日期。|Tap the date, choose a month and day, then tap Done. Cancel keeps the original date.|点日期，切换月份并选择一天，再按「完成」。取消会保留原日期。|日付をタップし、月と日を選んで「完了」を押します。キャンセルすると元の日付を保持します。|날짜를 누르고 월과 일을 선택한 다음 완료를 누르세요. 취소하면 원래 날짜가 유지됩니다.')],
+  [teach('選擇時間|Choose time|选择时间|時刻を選択|시간 선택'),teach('點時間，在鐘面選小時和分鐘。拖曳指針可選到每一分鐘，按「完成」套用。|Tap the time and choose hours and minutes on the dial. Drag the hand for individual minutes, then tap Done.|点时间，在钟面选择小时和分钟。拖动指针可选择每一分钟，按「完成」应用。|時刻をタップして文字盤で時と分を選びます。針をドラッグして1分単位で合わせ、「完了」を押します。|시간을 누르고 시계에서 시와 분을 고르세요. 바늘을 끌어 분 단위로 맞춘 후 완료를 누르세요.')],
+  [ui('選擇地點','Choose location'),teach('可輸入地址或貼上地圖連結。點地圖圖示直接開啟 Google 或 Apple 地圖。只有店名或地址時，請核對搜尋結果。|Enter an address or paste a map link. Tap the map icon to open Google or Apple Maps directly. Check results when searching by name or address.|可输入地址或粘贴地图链接。点地图图标直接打开 Google 或 Apple 地图。只有店名或地址时，请核对搜索结果。|住所を入力するか地図のリンクを貼り付けます。地図アイコンで Google マップまたは Apple マップを直接開きます。店名や住所の検索結果を確認してください。|주소를 입력하거나 지도 링크를 붙여넣으세요. 지도 아이콘을 누르면 Google 또는 Apple 지도가 바로 열립니다. 상호나 주소로 검색할 때는 결과를 확인하세요.')],
+  [teach('照片排序|Reorder photos|照片排序|写真の並べ替え|사진 순서'),teach('編輯時長按照片後左右拖曳，點照片可預覽，點右上角 × 移除。儲存後才生效。|Hold a photo and drag it sideways to reorder. Tap to preview or use × to remove. Save to apply.|编辑时长按照片后左右拖动，点照片可预览，点右上角 × 移除。保存后才生效。|写真を長押しして左右にドラッグ。タップでプレビュー、右上の × で削除し、保存して反映します。|사진을 길게 눌러 옆으로 끌어 순서를 바꾸세요. 눌러서 미리 보거나 ×로 삭제하고 저장하세요.')],
   [feedbackLabel(),teach('點右上角「⋯」左邊的對話框圖示查看進度。點表格上方「＋ 新增意見反饋」即可填寫。|Tap the speech bubble beside ⋯ to view progress. Tap “＋ 新增意見反饋” at the top of the sheet to send feedback.|点右上角「⋯」左边的对话框图标查看进度。点表格上方「＋ 新增意見反饋」即可填写。|右上の「⋯」の左にある吹き出しで進捗を確認できます。表の上部の「＋ 新增意見反饋」から送信できます。|오른쪽 위 ⋯ 왼쪽의 말풍선을 눌러 진행 상황을 확인하세요. 표 위의 ‘＋ 新增意見反饋’를 누르면 의견을 보낼 수 있습니다.')],
-  [teach('音效|Sound|音效|効果音|효과음'),teach('點左上角地球旁的喇叭，開關輕點與翻頁音效。|Tap the speaker beside the globe to turn tap and swipe sounds on or off.|点左上角地球旁的喇叭，开关轻点与翻页音效。|左上の地球の横のスピーカーでタップ音とスワイプ音を切り替えます。|왼쪽 위 지구본 옆 스피커로 탭과 스와이프 소리를 켜거나 끕니다.')],
-  ...(iPhoneEntry?[[teach('選擇時間|Choose time|选择时间|時刻を選択|시간 선택'),teach('點時鐘，在鐘面選小時和分鐘。也可以直接點時間欄的時或分，滑動滾輪後按「完成」。|Tap the clock to choose hours and minutes on the dial. Or tap either field, scroll the wheel, then tap Done.|点时钟，在钟面选择小时和分钟。也可以直接点时间栏的时或分，滑动滚轮后按「完成」。|時計をタップして文字盤で時と分を選びます。時または分を直接タップし、ホイールを動かして「完了」を押すこともできます。|시계를 눌러 시와 분을 선택하세요. 시 또는 분을 직접 눌러 휠을 움직인 다음 완료를 눌러도 됩니다.')]]:[]),
+  [teach('音效|Sound|音效|効果音|효과음'),teach('左上角喇叭可開關輕點、滑動換日或切換模式，以及更新金幣的音效。|Use the top-left speaker to turn sounds on or off for taps, swipes between days or modes, and the update coin.|左上角喇叭可开关轻点、滑动切换日期或模式，以及更新金币的音效。|左上のスピーカーで、タップ、スワイプでの日付やモードの切り替え、更新コインの効果音をオン・オフできます。|왼쪽 위 스피커로 탭, 날짜나 모드를 바꾸는 스와이프, 업데이트 동전의 효과음을 켜거나 끄세요.')],
   [teach('切換日期|Change day|切换日期|日付の切り替え|날짜 전환'),teach('首頁右滑看前一天，左滑看下一天。到七天前再右滑進入記帳，到今天再左滑進入比價。點「首頁」或從記帳、比價滑回首頁，都會顯示今天。其他日期可用日曆選擇。|On Home, swipe right for the previous day or left for the next. Swipe right again at seven days ago for Budget, or left again at today for Compare. Tap Home or swipe back from Budget or Compare to see today. Use the calendar for other dates.|首页右滑看前一天，左滑看下一天。到七天前再右滑进入记账，到今天再左滑进入比价。点「首页」或从记账、比价滑回首页，都会显示今天。其他日期可用日历选择。|ホームで右にスワイプすると前日、左で翌日です。7日前からさらに右で家計簿、今日からさらに左で比較に移動します。ホームをタップするか、家計簿や比較からスワイプで戻ると今日が表示されます。他の日付はカレンダーで選べます。|홈에서 오른쪽으로 밀면 전날, 왼쪽으로 밀면 다음 날입니다. 7일 전에서 한 번 더 오른쪽으로 밀면 가계부, 오늘에서 한 번 더 왼쪽으로 밀면 가격 비교가 열립니다. 홈을 누르거나 가계부 또는 가격 비교에서 밀어 홈으로 돌아오면 오늘이 표시됩니다. 다른 날짜는 달력에서 선택하세요.')],
-  [ui('再記一筆','Add similar'),teach('長按商品，選「再記一筆」。整筆內容會帶入現在的日期與時間，儲存後才新增。|Hold an item and choose Add similar to copy the entire entry with the current date and time. Save to add it.|长按商品，选择「再记一笔」。整笔内容会带入当前日期和时间，保存后才新增。|商品を長押しし、同様の記録を追加すると、全品目が現在の日時で複製されます。保存して追加します。|상품을 길게 눌러 비슷한 기록을 추가하면 현재 날짜와 시간으로 모든 품목이 복사됩니다. 저장해야 추가됩니다.')]
+  [ui('再買一次','Buy again'),teach('在首頁長按商品或點「⋮」，選「再買一次」。系統會用現在的日期與時間複製整筆內容，儲存後才會新增一筆獨立紀錄。|On Home, hold an item or tap ⋮ and choose Buy again. The entire entry is copied with the current date and time. Save to create a separate entry.|在首页长按商品或点「⋮」，选「再买一次」。系统会用当前日期和时间复制整笔内容，保存后才会新增一笔独立记录。|ホームで商品を長押しするか「⋮」をタップし、「もう一度買う」を選びます。購入内容を現在の日時で複製し、保存すると別の記録になります。|홈에서 상품을 길게 누르거나 ⋮를 누른 후 ‘다시 구매’를 선택하세요. 전체 내역이 현재 날짜와 시간으로 복사되며 저장하면 별도 기록이 생깁니다.')]
  ];
  return items.filter(pair=>pair.join(' ').toLocaleLowerCase().includes(q)).map(([title,text])=>'<section><strong>'+esc(title)+'</strong><p>'+esc(text)+'</p></section>').join('')
 }
@@ -3677,6 +3867,7 @@ function fillInvoice(form,raw){
  if(x.tw&&!preserveAmount)f.currency.value='TWD'
  if(x.shop&&!f.shop.value.trim())form.scannedFields.shop=f.shop.value=x.shop
  if(x.place&&!form.point&&!f.place.value.trim())form.scannedFields.place=f.place.value=x.place
+
  annotateInvoice(f.note,x.number)
  if(x.total){
    const lines=x.items.length?x.items:[{name:x.shop||teach('發票消費|Receipt|发票消费|レシート|영수증'),qty:1,price:x.total}]
@@ -3862,10 +4053,11 @@ function soundEntry(){
 }
 function toggleClickSound(){
  clickEnabled=!clickEnabled
+ if(!clickEnabled)stopCoinSpin()
  try{localStorage.setItem(soundKey,clickEnabled?'on':'off')}catch{}
  const b=head.querySelector('[data-act=clickSound]')
  if(b){b.innerHTML=soundLabel();b.setAttribute('aria-pressed',String(clickEnabled));b.title=soundName();b.setAttribute('aria-label',soundName())}
- if(clickEnabled)playButtonSound()
+ if(clickEnabled){playButtonSound();requestAnimationFrame(syncCoinSound)}
 }
 // One sound per completed tap, including non-interactive content and blank space.
 function bindTapSound(){
@@ -3900,9 +4092,9 @@ function bindTapSound(){
 bindTapSound();
 // Truchas Slider Web App, assets/slide-click-phone-v122.js.
 // Share its renderer and playback. Price Slider controls button targeting and mute.
-const {playButtonSound,playSwipeSound}=(()=>{
+const {playButtonSound,playSwipeSound,playCoinSpin,stopCoinSpin}=(()=>{
   const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return {playButtonSound(){},playSwipeSound(){}};
+  if (!Audio) return {playButtonSound(){},playSwipeSound(){},playCoinSpin(){},stopCoinSpin(){}};
   const tapSlop = {mouse:5,touch:12,pen:8};
   const duration = .095, volume = .55 * .5 ** 1.25;
   const active = new Map(), voices = new Set();
@@ -3947,16 +4139,36 @@ const {playButtonSound,playSwipeSound}=(()=>{
     return samples.get(direction);
   }
   for(const direction of Object.keys(clips))loadSwipe(direction);
+  function audioContext(){
+    if(!context||context.state==='closed'){
+      context=new Audio();
+      output=context.createGain();
+      output.gain.value=volume;
+      output.connect(context.destination);
+      context.addEventListener('statechange',()=>{
+        if(context.state==='running')requestAnimationFrame(syncCoinSound);
+        else stopCoinSpin()
+      })
+    }
+    return context
+  }
+  // Touchend matters on iOS. Resume only from a trusted gesture, never from an animation.
+  function readyForCoin(e){
+    if(!e.isTrusted||!clickEnabled||document.hidden||!document.querySelector('.updateMark')||
+       e.target?.closest?.('[data-act="clickSound"],[data-act="logoUpdate"]')||coinMotionReduced())return;
+    try{
+      const ctx=audioContext();
+      if(ctx.state!=='running')ctx.resume().then(()=>requestAnimationFrame(syncCoinSound)).catch(()=>{});
+      else if(!coinRun?.sounded)requestAnimationFrame(syncCoinSound)
+    }catch{}
+  }
+  for(const type of ['touchend','pointerup','click','keydown'])
+    window.addEventListener(type,readyForCoin,{capture:true,passive:true});
   async function play(direction){
     if(!clickEnabled)return;
     const started=performance.now(),swiping=direction==='left'||direction==='right';
     try {
-      if (!context) {
-        context = new Audio();
-        output = context.createGain();
-        output.gain.value = volume;
-        output.connect(context.destination);
-      }
+      audioContext();
       if (context.state !== "running") await context.resume();
       if (context.state !== "running" || !clickEnabled) return;
       let sound;
@@ -3989,10 +4201,54 @@ const {playButtonSound,playSwipeSound}=(()=>{
       voice.start();
     } catch {}
   }
-  return {playButtonSound:()=>play(),playSwipeSound:direction=>play(direction)};
+  // Render locally at the device sample rate. No external fetch or native audio bridge.
+  let spinning=null,ring=null;
+  function stopCoinSpin(){
+    const v=spinning;if(!v)return;
+    spinning=null;
+    try{v.stop();v.disconnect()}catch{}
+  }
+  function spinSample(rate){
+    const buf=context.createBuffer(1,Math.floor(rate*.98),rate);
+    const pcm=buf.getChannelData(0);
+    // Five metallic pulses as the coin turns edge-on. Invert the CSS quadratic easing.
+    for(let turn=0;turn<5;turn++){
+      const start=1-Math.sqrt(1-(turn+.25)/5);
+      for(let i=Math.ceil(start*rate);i<pcm.length;i++){
+        const t=i/rate-start;
+        const phase=2*Math.PI*(t+.00031*(1-Math.exp(-40*t)));
+        const env=Math.min(1,t/.003)*Math.exp(-t*(16-turn*1.6))*(1-turn*.045)*Math.min(1,(pcm.length-1-i)/(.04*rate));
+        pcm[i]+=.135*env*(Math.sin(phase*1362)+.45*Math.sin(phase*2307)+.2*Math.sin(phase*3180));
+      }
+    }
+    return buf
+  }
+  function playCoinSpin(offset,finished){
+    if(spinning||!clickEnabled||document.hidden||context?.state!=='running'||reduce.matches)return;
+    try{
+      if(!ring||ring.sampleRate!==context.sampleRate)ring=spinSample(context.sampleRate);
+      const v=context.createBufferSource();
+      // The coin has its own envelope. Do not attenuate it a second time through the tap gain.
+      v.buffer=ring;v.connect(context.destination);
+      v.onended=()=>{
+        v.disconnect();
+        if(spinning!==v)return;
+        spinning=null;
+        if(context.state==='running'&&!document.hidden)finished()
+      };
+      v.start(0,offset);spinning=v
+    }catch{}
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCoinSpin()});
+  window.addEventListener('pagehide',stopCoinSpin);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  reduce.addEventListener?.('change',()=>{if(reduce.matches)stopCoinSpin()});
+  new MutationObserver(()=>{if(spinning&&(!document.querySelector('.updateMark.coinLanded')||document.querySelector('dialog[open]')))stopCoinSpin()})
+    .observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+  return {playButtonSound:()=>play(),playSwipeSound:direction=>play(direction),playCoinSpin,stopCoinSpin};
 })();
 
-const pwaRelease='1.0.23'
+const pwaRelease='2.0.0'
 
 // Keep the date filter and budget independent of the inspection window.
 function bindSpendingGestures(){

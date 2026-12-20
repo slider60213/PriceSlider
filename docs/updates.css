@@ -7,13 +7,12 @@
 #header .coinMount svg{display:block;position:absolute;inset:0;width:100%;height:100%}
 
 #header .coinMount svg{overflow:visible;pointer-events:none}
-@keyframes coinNudge{
- 0%,8.333%,16.667%,25%,33.333%,100%{transform:translateX(0)}
- 4.167%,20.833%{transform:translateX(-2.6px)}
- 12.5%,29.167%{transform:translateX(2.6px)}
+@keyframes coinSpin{
+ /* Five one-way turns in 1 s, position = 1 - (1 - t)^2. Rest face-on for 2 s. */
+ 0%{transform:perspective(180px) rotateY(0deg);animation-timing-function:cubic-bezier(.333333,.666667,.666667,1)}
+ 33.333333%,100%{transform:perspective(180px) rotateY(1800deg)}
 }
 @media(prefers-reduced-motion:no-preference){
- #header .updateMark.coinLanded svg{animation:coinNudge 3s ease-in-out var(--coin-phase,0ms) infinite}
+ #header .updateMark.coinLanded svg{transform-origin:23.4375% 76.82292%;animation:coinSpin 3s linear var(--coin-phase,0ms) infinite}
  #header .brand:disabled .coinLanded svg,body:has(dialog[open]) #header .coinLanded svg{animation-play-state:paused}
 }
-
