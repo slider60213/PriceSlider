@@ -4,7 +4,15 @@
 
 **[iPhone・網頁版｜直接使用](https://slider60213.github.io/PriceSlider/)**　　**[Android｜下載 APK](https://github.com/slider60213/PriceSlider/releases/latest)**
 
-<a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-cover.png" width="1280" alt="Price Slider 的商品紀錄、收支狀況與商品比價畫面"></a>
+<p align="center">
+  <a href="https://slider60213.github.io/PriceSlider/"><img src="assets/price-slider-update.gif" width="838" alt="網頁版有更新時，金幣沿著 S 滾動並顯示下載箭頭，點一下 Logo 就能更新"></a>
+</p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/slider60213/PriceSlider/main/assets/price-slider-home.gif"><img src="assets/price-slider-home.gif" width="274" alt="首頁示範，按＋輸入拿鐵和 75 元，儲存後查看當日支出"></a>
+  <a href="https://raw.githubusercontent.com/slider60213/PriceSlider/main/assets/price-slider-budget.gif"><img src="assets/price-slider-budget.gif" width="274" alt="記帳示範，切到本週並點長條查看單筆消費明細"></a>
+  <a href="https://raw.githubusercontent.com/slider60213/PriceSlider/main/assets/price-slider-compare.gif"><img src="assets/price-slider-compare.gif" width="274" alt="比價示範，勾選兩款鮮奶比較每公升價格走勢，右上可選日期"></a>
+</p>
 
 - **記下每次購物**　拍下商品或掃描電子發票，把價格、規格和購買地點一起留好。
 - **看懂這週的支出**　對照預算看每天花了多少，點圖表就能查到每筆消費。
