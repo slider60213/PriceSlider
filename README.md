@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/slider60213/PriceSlider/main/assets/price-slider-home.gif?loop=8s"><img src="assets/price-slider-home.gif?loop=8s" width="274" alt="首頁示範，按＋輸入拿鐵和 75 元，儲存後查看當日支出"></a>
   <a href="https://raw.githubusercontent.com/slider60213/PriceSlider/main/assets/price-slider-budget.gif?loop=8s"><img src="assets/price-slider-budget.gif?loop=8s" width="274" alt="記帳示範，切到本週並點長條查看單筆消費明細"></a>
+  <a href="https://raw.githubusercontent.com/slider60213/PriceSlider/main/assets/price-slider-home.gif?loop=8s"><img src="assets/price-slider-home.gif?loop=8s" width="274" alt="首頁示範，按＋輸入拿鐵和 75 元，儲存後查看當日支出"></a>
   <a href="https://raw.githubusercontent.com/slider60213/PriceSlider/main/assets/price-slider-compare.gif?loop=8s"><img src="assets/price-slider-compare.gif?loop=8s" width="274" alt="比價示範，勾選兩款鮮奶比較每公升價格走勢，右上可選日期"></a>
 </p>
 
