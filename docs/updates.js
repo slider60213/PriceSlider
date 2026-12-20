@@ -1,5 +1,5 @@
 'use strict';
-const updateVersion='2.0.0';
+const updateVersion='2.0.4';
 const updateText={
  otherTabs:['請先儲存並關閉其他 Price Slider 分頁，再點更新。','Save and close other Price Slider tabs, then retry.','请先保存并关闭其他 Price Slider 标签页，再点更新。','ほかの Price Slider タブで保存して閉じてから、再度更新してください。','다른 Price Slider 탭에서 저장한 후 닫고 다시 업데이트하세요.'],
  help:['更新說明','Update instructions','更新说明','更新手順','업데이트 안내'],

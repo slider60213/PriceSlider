@@ -1248,3 +1248,38 @@ html{scroll-padding-top:calc(80px + env(safe-area-inset-top,0px))}
 #entryTime .clockFace [data-position][aria-pressed=false]{background:#fff}
 #entryTime .timeBody{min-height:0}
 @media(prefers-reduced-motion:reduce){#modal.entry #entry #preview .editTiles .editTile{transition:none}}
+
+
+/* Keep the chart's date action and the compare filters within the same phone row. */
+.compareSearch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:8px;margin-bottom:14px}
+.compareSearch .search{min-width:0;margin:0;padding-inline:10px}
+.compareSearch .search input{min-width:0;width:100%}
+.compareSearch .search svg{flex:none}
+.starFilter{display:flex;align-items:center;justify-content:space-between;position:relative;gap:5px;min-width:100px;padding-inline:10px;border:1px solid var(--line);border-radius:14px;background:white;color:var(--pine);font-size:.92rem;white-space:nowrap}
+.starFilter svg:first-child{color:#946216;width:17px;height:17px}
+.starFilter select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.starFilter:focus-within{outline:2px solid var(--pine);outline-offset:1px}
+#app .singleTitle{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:8px}
+#app .singleTitle h1{min-width:0;line-height:1.2;margin:0}
+.singleTitle .chartDates{flex:0 1 auto;min-width:0;margin:0}
+.singleTitle .calendarButton{width:100%;font-variant-numeric:tabular-nums}
+.singleTitle .calendarButton span{white-space:normal;text-wrap:balance;word-break:keep-all;line-height:1.24}
+.singleTitle .calendarButton svg{flex:none}
+.chartHead:empty{display:none}
+#decision{margin:auto;max-width:min(380px,calc(100% - 28px));border-radius:22px}
+#decision .actions button{white-space:normal;line-height:1.3}
+@media(max-width:420px){
+ #app .singleTitle h1{font-size:1.19rem;max-width:45%}
+ .singleTitle .calendarButton{font-size:.86rem;gap:4px;padding-inline:7px}
+ .singleTitle .calendarButton span{max-width:14ch}
+ .starFilter{font-size:.84rem;min-width:90px;gap:4px;padding-inline:7px}
+ .compareSearch{gap:6px}
+}
+@media(max-width:355px){
+ #app .singleTitle h1{font-size:1.08rem}
+ .singleTitle .calendarButton{font-size:.80rem}
+ .singleTitle .calendarButton span{max-width:12ch}
+ .compareSearch .search{padding-inline:6px}
+ .compareSearch .search input{font-size:.87rem;padding-inline:2px}
+ .starFilter{min-width:82px;padding-inline:5px;font-size:.8rem}
+}

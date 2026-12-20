@@ -1,6 +1,6 @@
 'use strict';
 const prefix='ps-mobile:'+self.registration.scope+':';
-const RELEASE='2.0.0';
+const RELEASE='2.0.4';
 const CACHE=prefix+'release-'+RELEASE;
 self.addEventListener('message',event=>{
  if(event.data?.action==='version')event.ports[0]?.postMessage(RELEASE);
@@ -20,6 +20,7 @@ self.addEventListener('message',event=>{
  })())
 });
 const swipeHashes={
+  "PriceSlider-Coin-Spin.wav": "2f4563b78026fb9055c09651f64d88799e3eca4060ad33606257c95b7829c34b",
   "Truchas_Slider_A_Swipe_Left.wav": "905a81a0f7e308c29aaada6a8e63374c02c3d446cf6eec575d671ffee24ef80a",
   "Truchas_Slider_A_Swipe_Right.wav": "3c8f1a0eccee7258c35c51be44ff4b5536e43a75789bd2c208ee4608662cfafe"
 };

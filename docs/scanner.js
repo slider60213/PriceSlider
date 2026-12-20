@@ -1,6 +1,6 @@
 'use strict';
 // Receipt QR decoding stays on this device. Camera frames are neither saved nor uploaded.
-const scannerVersion='2.0.0';
+const scannerVersion='2.0.4';
 const scanLabels={
  snap:['拍攝商品照片','Take a product photo','拍摄商品照片','商品を撮影','상품 사진 촬영'],
  captured:['商品照已加入，請核對後儲存','Photo added. Review and save.','商品照已添加，请核对后保存','写真を追加しました。確認して保存してください','사진이 추가됐어요. 확인 후 저장하세요'],

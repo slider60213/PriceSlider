@@ -7,7 +7,7 @@ const ib=(a,n,l,id='',cl='')=>button(a,ic(n,22),'icon '+cl,id,l);
 
 const md=d=>+d.slice(5,7)+'/'+d.slice(8,10), showDay=d=>english()?md(d):+d.slice(5,7)+ui(' 月 ',' / ')+Number(d.slice(8))+ui(' 日',' '),datestr=r=>r.at.replace('T',' ');
 const uid=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-let data,db,tab=0,date=today(),filter=0,term=['','',''],range=period('week'),preset='week',selected=new Set(),detail=null,unit=true,month=date.slice(0,7),timer,backup,calTarget,editing=null;
+let data,db,tab=0,date=today(),filter=0,minimumStars='',term=['','',''],range=period('week'),preset='week',selected=new Set(),detail=null,unit=true,month=date.slice(0,7),timer,backup,calTarget,editing=null;
 const empty=()=>({format:'price-day-1',records:[],budgets:{}});
 function notice(t){if(practice)return;let el=modal.open?modal.querySelector('.dialogmsg')||modal.appendChild(document.createElement('div')):$('#toast');if(modal.open){el.className='dialogmsg';el.setAttribute('role','alert')}el.textContent=t;el.classList.add('up');clearTimeout(timer);timer=setTimeout(()=>el.classList.remove('up'),3100)}
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('price-slider-v1:'+priceScope,1);r.onupgradeneeded=()=>r.result.createObjectStore('books');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -89,32 +89,120 @@ async function commit(v,mode='change'){
  }
 }
 function jpeg(src,max=1100){return new Promise((ok,no)=>{let img=new Image();img.onerror=no;img.onload=()=>{try{let ratio=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));let ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.81))}catch(err){no(err)}};img.src=src})}
+const accountViewKey=preferencesKey+':budget-view';
+function readAccountView(){
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem(accountViewKey))}catch{}
+ if(saved?.preset==='custom'&&Array.isArray(saved.range)&&saved.range.length===2&&
+   saved.range.every(d=>typeof d==='string'&&validDay(d))&&saved.range[0]<=saved.range[1]){
+   preset='custom';range=saved.range;return
+ }
+ preset=['today','week','month'].includes(saved?.preset)?saved.preset:'week';
+ range=period(preset)
+}
+function saveAccountView(){
+ if(practice)return;
+ try{localStorage.setItem(accountViewKey,JSON.stringify(preset==='custom'?{preset,range}:{preset}))}catch{}
+}
+function minimumLabel(){return teach('最低星數|Minimum rating|最低星数|最低評価|최소 평점')}
+function ratingFilter(){
+ const caption=i=>i===''?teach('不限|Any|不限|すべて|전체'):i+(english()&&+i===1?' star & up':teach(' 星以上| stars & up| 星以上| 以上|점 이상'));
+ const options=['',0,1,2,3,4,5].map(i=>'<option value="'+i+'" '+(minimumStars===String(i)?'selected':'')+'>'+caption(i)+'</option>').join('');
+ return '<label class="starFilter">'+scoreStar(true)+'<b aria-hidden="true">'+caption(minimumStars)+'</b>'+ic('ChevronDown',14)+
+   '<select id="minimumStars" aria-label="'+minimumLabel()+'">'+options+'</select></label>'
+}
+document.addEventListener('change',e=>{
+ if(e.target.id!=='minimumStars')return;
+ minimumStars=e.target.value;
+ const label=e.target.closest('.starFilter');
+ label.querySelector('b').textContent=e.target.selectedOptions[0].textContent;
+ selected.clear();update()
+});
+
 async function resetBook(){
  const {book,generation}=await bookTransaction((old,generation)=>({book:withPriceHistory(old||empty()),generation}))
  bookGeneration=generation;
- pendingBudget=null;data=book;tab=0;filter=0;term=['','',''];date=today();homeEnd=date;month=date.slice(0,7);detail=null;selected.clear();preset='week';range=period('week');closeBox();render()
+ pendingBudget=null;data=book;tab=0;filter=0;term=['','',''];date=today();homeEnd=date;month=date.slice(0,7);detail=null;selected.clear();minimumStars='';readAccountView();closeBox();render()
 }
 function closeBox(){endPhotoJob();modal.close();modal.innerHTML='';editing=null}
 function box(title,body,klass='',actions=''){modal.className=klass;modal.innerHTML='<div class="bar dlgtitle"><h2 id="dlgTitle">'+title+'</h2>'+actions+ib('close','X',ui('關閉','Close'))+'</div>'+body;modal.setAttribute('aria-labelledby','dlgTitle');if(!modal.open)modal.showModal();modal.scrollTop=0}
-function confirmBox(t,msg,action,label,id='',cl='danger'){box(t,'<p>'+msg+'</p><div class="actions">'+button('close',ui('取消','Cancel'),'muted')+button(action,label,cl,id)+'</div>')}
+// Keep the parent mounted until a destructive decision has actually succeeded.
+function decision(title,body,accept,onAccept,back=ui('取消','Cancel')){
+ if($('#decision[open]'))return;
+ const d=document.createElement('dialog');
+ d.id='decision';d.setAttribute('aria-labelledby','decisionTitle');
+ d.innerHTML='<div class="bar dlgtitle"><h2 id="decisionTitle">'+title+'</h2>'+ib('cancelDecision','X',ui('關閉','Close'))+'</div>'+body+
+   '<div class="actions"><button type="button" autofocus class="muted">'+back+'</button>'+accept+'</div>';
+ const cancel=()=>{if(!d.dataset.busy)d.close()};
+ d.querySelector('[data-act=cancelDecision]').onclick=cancel;
+ d.querySelector('.muted').onclick=cancel;
+ d.oncancel=e=>{e.preventDefault();cancel()};
+ d.onclose=()=>d.remove();
+ d.querySelector('.actions button:last-child').onclick=async e=>{
+   e.stopPropagation();
+   if(d.dataset.busy)return;
+   d.dataset.busy='1';for(const el of d.querySelectorAll('button'))el.disabled=true;
+   try{await onAccept()}finally{d.close()}
+ };
+ document.body.append(d);d.showModal()
+}
+function confirmBox(t,msg,action,label,id='',cl='danger'){
+ decision(t,'<p>'+msg+'</p>',button(action,label,cl,id),async()=>{
+   if(action==='restore'){
+     if(backup&&await commit(backup,'replace')){backup=null;await resetBook();notice(ui('已還原帳本','Backup restored'))}
+   }else if((action==='delete'||action==='deleteReceipt')&&await commit({...data,records:withoutItem(id,action==='deleteReceipt')})){
+     selected.clear();detail=null;closeBox();render(false);notice(ui('已刪除一筆紀錄','Entry deleted'))
+   }
+ })
+}
+function entrySnapshot(form){
+ // Include every line, hidden date/time, rating, location, and photo order.
+ const snapshot=()=>JSON.stringify([Array.from(form.querySelectorAll('input:not([type=file]),select,textarea'),f=>
+    f.type==='checkbox'?f.checked:f.value),form.point,form.mapLink]);
+ const values=snapshot(),photos=editing.photos.slice();
+ return ()=>snapshot()!==values||
+    photos.length!==editing.photos.length||photos.some((photo,i)=>photo!==editing.photos[i])
+}
+function isLocked(d){
+ return !!(d.dataset.busy||d.querySelector('form[data-busy]')||
+   d===modal&&d.querySelector('#entry')&&(editing?.busy||d.querySelector('#entry .save:disabled')))
+}
+function requestDismiss(d){
+ if(!d?.open||isLocked(d)||$('#decision[open]'))return;
+ const dismiss=()=>{if(d===modal)closeBox();else d.close()};
+ const prefs=d.querySelector('#preferences')?.elements;
+ const dirty=d.querySelector('#entry')?.hasChanges?.()||
+   (prefs&&(prefs.language.value!==preferences.language||prefs.currency.value!==preferences.currency))||
+   [...d.querySelectorAll('#periodForm input')].some(f=>f.value!==f.defaultValue);
+ if(!dirty||practice){dismiss();return}
+ decision(teach('捨棄未儲存的變更？|Discard unsaved changes?|放弃未保存的更改？|変更を破棄しますか？|변경 사항을 삭제할까요?'),'',
+   button('discardDraft',teach('捨棄|Discard|放弃|破棄|버리기'),'danger'),dismiss,
+   teach('繼續編輯|Keep editing|继续编辑|編集を続ける|계속 편집'))
+}
+
 function toolsMenu(){
- box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 2.0.0 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
+ box(ui('我的帳本','My ledger'),'<div class="book"><img src="mark.png" alt="" width="44"><div><b>PRICE SLIDER</b><small>PWA 2.0.4 · <span id="cacheState">'+(offlineReady?ui('可離線記帳','Offline ready'):ui('尚未確認離線功能','Offline status unknown'))+'</span></small></div></div><div class="menu">'+
  lessonMenuButton()+installEntry()+button('export',ic('Download')+ui('匯出我的帳本','Export ledger'))+button('import',ic('Upload')+ui('從備份還原','Restore backup'))+
  button('help',ic('CircleHelp')+ui('操作與備份說明','Help & backups'))+'</div>'+bulletList(guideLines('web','backup'),'hint'),'ledgerMenu')}
 function pageTitle(){
  const title=detail?(detail.length===1?ui('單品歷史','Price history'):ui('多商品比價','Compare prices')):[ui('商品紀錄','Items'),ui('商品比價','Compare prices'),ui('收支狀況','Budget overview')][tab];
- return '<div class="bar title"><h1>'+title+'</h1>'+(detail?(tab===1&&detail.length>1?'':button('back',ic('ArrowLeft',18)+ui('返回','Back'),'muted')):tab===0?sortTools('home')+button('new',ic('Plus',26),'gold addRecord','',ui('新增紀錄','New entry')):'')+'</div>';
+ return '<div class="bar title'+(detail?' singleTitle':'')+'"><h1>'+title+'</h1>'+(detail?'':tab===0?sortTools('home')+button('new',ic('Plus',26),'gold addRecord','',ui('新增紀錄','New entry')):'')+'</div>';
 }
 function render(top=true){
- if(tab!==1){if(filter){filter=0;selected.clear()}}
+ if(tab!==1&&(filter||minimumStars!=='')){filter=0;minimumStars='';selected.clear()}
  const pages=[ui('首頁','Home'),ui('比價','Compare'),ui('記帳','Budget')];head.innerHTML='<div class="headwrap"><div class="tools leftTools">'+ib('preferences','GlobePS',ui('語言與幣別','Language & currency'),'','globePS')+soundEntry()+'</div>'+ui('<button type="button" class="brand" data-act="profiles" aria-label="Price Slider 開發者連結" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>','<button type="button" class="brand" data-act="profiles" aria-label="Price Slider Developer links" aria-haspopup="dialog" aria-controls="modal"><img src="mark.png" width="44" height="44" alt="" draggable="false"><span class="wordmark" aria-hidden="true"><span>Price</span><span>lider</span></span></button><nav>')+tabOrder.map(i=>button('tab',ic(['House','ChartNoAxesCombined','Wallet'][i])+pages[i],tab===i?'active':'',i)).join('')+'</nav><div class="tools rightTools">'+feedbackHeader()+ib('menu','Ellipsis',ui('帳本選單','Ledger menu'))+'</div></div>';
  markUpdate();
  app.innerHTML=(tab===0&&!detail?'':pageTitle())+
- (!detail&&tab===1?searchBox()+compareFilters():'')+
+ (!detail&&tab===1?'<div class="compareSearch">'+searchBox()+ratingFilter()+'</div>'+compareFilters():'')+
  '<div id="body"></div>';
  update();if(top)scrollTo(0,0)
 }
 function update(){let el=$('#body');el.innerHTML=detail?historyPanel():tab===0?home():tab===1?compare():account();const master=el.querySelector('#pickAll');
+ if(detail){
+   const title=app.querySelector('.singleTitle');
+   title.querySelector('.chartDates')?.remove();
+   title.append(el.querySelector('.chartDates'))
+ }
  if(master)master.indeterminate=selected.size>0&&!master.checked;
  const form=el.querySelector('.dayBudget');if(form){if(tab===0)updateHomeLists();bindQuickBudget()}}
 function tabs(a,items,v,c=''){return '<div class="tabs '+c+'">'+items.map(([k,n])=>button(a,n,String(v)===String(k)?'on':'',k)).join('')+'</div>'}
@@ -170,7 +258,7 @@ function updateHomeLists(){
    (date===homeEnd?ui('當天還沒有紀錄','No entries for this day'):ui('這段期間沒有紀錄','No entries in this period'))+'</div>'
 }
 function filteredRecords(){
- return data.records.filter(r=>match(r,term[1])&&(!filter||r.bought===(filter===1)))
+ return data.records.filter(r=>match(r,term[1])&&(minimumStars===''||(Number.isInteger(r.rating)&&r.rating>=Number(minimumStars)))&&(!filter||r.bought===(filter===1)))
 }
 function compareFilters(){
  return tabs('filter',[[0,ui('全部','All')],[1,ui('已購買','Bought')],[2,ui('未購買','Not bought')]],filter,'compareFilters')
@@ -226,12 +314,12 @@ function editor(id,copy=false){
  let form=$('#entry'),f=form.elements;fitEntryViewport();
  // A copied invoice reference is text, not a purchase identity for the new date.
  form.memoNumbers=(copy||r?.invoiceNoteOnly===true)?receiptLegacyNumbers(val.note):[];
- form.manualTime=!!(r&&f.time.value);bindClock24(form);bindEntryCalendar(form);preview();bindBasket(form,lines,copy?null:chosen);const amountForRecord=attachFx(form,val,copy);setupSuggestions(form);bindLocation(form,val);
+ form.manualTime=!!(r&&f.time.value);bindClock24(form);bindEntryCalendar(form);preview();bindBasket(form,lines,copy?null:chosen);const amountForRecord=attachFx(form,val,copy);setupSuggestions(form);bindLocation(form,val);form.hasChanges=entrySnapshot(form);
 
  form.onsubmit=async e=>{e.preventDefault();if(!editing||editing.busy)return;
  const purchase=assemblePurchase(form,original,amountForRecord);if(!purchase)return;const {rec,v}=purchase;
  if(!validBackup(v))return notice(ui('請檢查日期、時間、數量和金額','Check the date, time, quantity and amount'));
- form.querySelector('.save').disabled=true;if(await commit(v,original.length?'change':'append')){closeBox();selected.clear();if(tab===0&&r&&!copy&&!inHome(r.at.slice(0,10))){update();notice(ui('已儲存變更','Changes saved'));return}if(tab===0){const savedDay=rec.at.slice(0,10);if(!inHome(savedDay)){date=homeEnd=savedDay;month=date.slice(0,7);syncAccount(date,homeEnd)}filter=0;term[0]=''}else if(tab===1){term[1]=v.records.find(x=>x.id===chosen?.id)?.name||rec.name;detail=null}render();notice(ui('已儲存至我的帳本','Entry saved'))}else form.querySelector('.save').disabled=false};
+ form.querySelector('.save').disabled=true;if(await commit(v,original.length?'change':'append')){closeBox();selected.clear();if(tab===0&&r&&!copy&&!inHome(r.at.slice(0,10))){update();notice(ui('已儲存變更','Changes saved'));return}if(tab===0){const savedDay=rec.at.slice(0,10);if(!inHome(savedDay)){date=homeEnd=savedDay;month=date.slice(0,7)}filter=0;term[0]=''}else if(tab===1){term[1]=v.records.find(x=>x.id===chosen?.id)?.name||rec.name;detail=null}render();notice(ui('已儲存至我的帳本','Entry saved'))}else form.querySelector('.save').disabled=false};
  $('#cam').onchange=$('#album').onchange=e=>appendPhotos(e,form);
 }
 // Keep the first image in the original field for old backups and web compatibility.
@@ -495,7 +583,7 @@ function compare(){
  const records=orderedItems(filteredRecords(),'compare');
  const gs=groups(records),count=selected.size;
  const all=gs.length>0&&count===gs.length;
- const hint='<span class="matchCount">'+gs.length+teach(' 款| items| 款| 件|개')+'</span>';
+ const hint='<span class="matchCount">'+gs.length+(english()&&gs.length===1?' item':teach(' 款| items| 款| 件|개'))+'</span>';
  const toggle=gs.length?'<label class="tick pickAll"><input id="pickAll" type="checkbox" '+(all?'checked':'')+'><span>'+ui('全選','Select all')+'</span>'+hint+'</label>':hint;
  const clearSome=count&&!all?button('clear',ui('全不選','Deselect all'),'link'):'';
  return '<div class="bar day pickBar'+(clearSome?' partial':'')+'"><div class="pickActions">'+toggle+clearSome+'</div>'+sortTools('compare')+'</div>'+
@@ -1037,12 +1125,15 @@ const comparison=(()=>{
  return {panel,dialog,apply,tipButton,axesScale,rangeAt,closeTips,saveChart(){const values=[owner,span,full,order,view,limits,origin,prices,priceLimits,unitKey],h=[...hidden],l=[...lit];return ()=>{finish(true);cancelChart();lastTap=null;[owner,span,full,order,view,limits,origin,prices,priceLimits,unitKey]=values;hidden.clear();lit.clear();h.forEach(x=>hidden.add(x));l.forEach(x=>lit.add(x))}},viewport:()=>({start:view[0],width:view[1]-view[0],busy:!!zoom}),range:()=>span,all:()=>full.slice(),reset:()=>apply(...full)}
 })();
 
-function priceBack(){const scan=$('#invoiceDialog[open]');if(practice){endPractice();return true}if(scan){scan.close();return true}
+function priceBack(){
+ const decisionDialog=$('#decision[open],#removeBudget[open]');
+ if(decisionDialog){decisionDialog.querySelector('.muted').click();return true}
+ const scan=$('#invoiceDialog[open]');if(practice){endPractice();return true}if(scan){scan.querySelector('.scanClose').click();return true}
  const fx=document.querySelector('#fxPanel[open]');if(fx){fx.close();return true}
  const child=document.querySelector('#entryCalendar[open],#entryTime[open]');if(child){child.close();return true}
  if(document.querySelector('#pinMap[open]')){document.querySelector('#pinMap').close();return true}
  if(photoViewer){photoViewer.dismiss();return true}
- if(modal.open){if(modal.querySelector('.savedBag[aria-expanded=true]'))resetRangeTools(modal.querySelector('.rangePicker'));else if(modal.querySelector('[aria-expanded=true]'))document.activeElement.blur();else closeBox();return true}
+ if(modal.open){if(modal.querySelector('.savedBag[aria-expanded=true]'))resetRangeTools(modal.querySelector('.rangePicker'));else if(modal.querySelector('[aria-expanded=true]'))document.activeElement.blur();else requestDismiss(modal);return true}
  if(detail){detail=null;render();return true}
  if(term[tab]){term[tab]='';selected.clear();render();return true}
  if(tab!==0){switchTab(0);return true}
@@ -1089,7 +1180,7 @@ document.addEventListener('change',e=>{if(e.target.id==='pickAll'){
 // File pickers also emit a bubbling cancel event; keep the open entry draft.
 modal.addEventListener('cancel',event=>{
  if(event.target!==modal)return;
- endPhotoJob();editing=null
+ event.preventDefault();requestDismiss(modal)
 });
 document.addEventListener('click',async e=>{
  if(Date.now()<blockUntil&&e.target.closest('[data-row]'))return;
@@ -1104,13 +1195,13 @@ document.addEventListener('click',async e=>{
  case 'installGuide':closeBox();openInstallGuide(false);break;case 'learn':lessonMenu();break;case 'manual':lessonManual();break;case 'exercise':startPractice(+id);break;
  case 'profiles':profilesBox();break;
  case 'openProfile':followProfile(e,b);break;
- case 'close':closeBox();break;
+ case 'close':requestDismiss(modal);break;
 
  case 'help':showUsage();modal.querySelector('.dlgtitle').insertAdjacentHTML('afterend',manualButton());break;
 
  case 'export':saveFile();break;
  case 'import':$('#restore').click();break;
- case 'restore':if(backup&&await commit(backup,'replace')){backup=null;await resetBook();notice(ui('已還原帳本','Backup restored'))}break;
+ 
  case 'new':editor('');break;
  case 'receiptOpen':{const card=b.closest('.purchase'),panel=card.querySelector('.purchaseDetails');panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));break}
 case 'receiptActions':wholeActions(id);break;
@@ -1120,7 +1211,7 @@ case 'edit':editor(id);break;
  case 'actions':actions(id);break;
  case 'group':groupBox(id);break;
  case 'askDelete':askDelete(id);break;
- case 'deleteReceipt':case 'delete':if(await commit({...data,records:withoutItem(id,a==='deleteReceipt')})){selected.clear();detail=null;closeBox();render(false);notice(ui('已刪除一筆紀錄','Entry deleted'))}break;
+ 
  case 'cam':if(!editing?.id)scanDialog();else choosePhotos('cam');break;case 'album':choosePhotos(a);break;
  case 'showPhotos':browsePhotos(id);break;
  case 'viewThumb':browsePhotos('',+id);break;
@@ -1143,7 +1234,7 @@ case 'edit':editor(id);break;
  case 'compare':if(selected.size)showHistory(selected);break;
  case 'unit':unit=!unit;update();break;
  case 'back':detail=null;render();break;
- case 'range':if(id==='custom')periodBox(false);else{preset=id;range=period(id);update()}break;
+ case 'range':if(id==='custom')periodBox(false);else{preset=id;range=period(id);saveAccountView();update()}break;
  case 'rangeEdit':periodBox(false);break;
  case 'pickrange':{let el=b.nextElementSibling;try{el.showPicker()}catch{el.focus();el.click()}break}
 
@@ -1193,7 +1284,7 @@ function syncAccount(a,b){
 function applyHome(a,b=a){
  if(!validDay(a)||!validDay(b))return;
  [date,homeEnd]=a<=b?[a,b]:[b,a];
- month=date.slice(0,7);syncAccount(date,homeEnd);
+ month=date.slice(0,7);
  tab=0;detail=null;if(modal.open)closeBox();render();
 }
 function homeDateButton(title){return rangeDateButton(title,date,homeEnd,'date')}
@@ -1273,7 +1364,7 @@ function openCalendar(kind,field){
  if(!entry){box(title,body,'calendarDialog');return}
  // A second dialog preserves unsaved text, photo previews and exchange-rate fields.
  const dlg=document.createElement('dialog');
- dlg.id='entryCalendar';dlg.className='calendarDialog';dlg.setAttribute('aria-labelledby','entryDateTitle');
+ dlg.id='entryCalendar';dlg.oncancel=e=>{e.preventDefault();requestDismiss(dlg)};dlg.className='calendarDialog';dlg.setAttribute('aria-labelledby','entryDateTitle');
  dlg.innerHTML='<div class="bar dlgtitle"><h2 id="entryDateTitle">'+title+'</h2>'+ib('dismissDate','X',ui('關閉','Close'))+'</div>'+body;
  dlg.insertAdjacentHTML('beforeend','<div class="actions"><button type="button" class="muted dateCancel">'+ui('取消','Cancel')+'</button><button type="button" class="save dateDone">'+teach('完成|Done|完成|完了|완료')+'</button></div>');
  dlg.querySelector('.dateCancel').onclick=()=>dlg.close();
@@ -1315,10 +1406,10 @@ function chooseDates(p,a,b=a,show=a){
  else if(kind==='entry'){
    // Keep calendar edits local until the user confirms.
  }else if(kind==='account'){
-   syncAccount(a,b);update()
+   syncAccount(a,b);saveAccountView();update()
  }else{
    if(!p.closest('dialog'))return applyHome(a,b);
-   date=a;homeEnd=b;month=a.slice(0,7);syncAccount(a,b);update()
+   date=a;homeEnd=b;month=a.slice(0,7);update()
  }
  p.dataset.a=a;p.dataset.b=b;paintRangeBag(p,a,b);
  p.querySelector('.selectionLine').textContent=rangeCaption(a,b);
@@ -1357,20 +1448,72 @@ function manualCalendar(p){
  };
  f.d0.focus();f.d0.select()
 }
-function calendarActions(){
- let outside=null;
- const backdrop=e=>{
-   const dlg=e.target.closest('dialog.calendarDialog[open]');
-   if(!dlg||dlg!==e.target)return null;
-   const r=dlg.getBoundingClientRect();
-   return (e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)?dlg:null
+// Native modal hit testing sends the backdrop to the top dialog itself.
+// Wait for its click so the same tap can never activate the layer below.
+function bindBackdropTap(){
+ const controls={
+   modal:':scope > .dlgtitle > [data-act="close"]',
+   entryCalendar:'.dlgtitle [data-act="dismissDate"]',
+   entryTime:'.stopTime',fxPanel:'.closeRate',pinMap:'[data-map="close"]',
+   decision:'[data-act=cancelDecision]',removeBudget:'.muted',
+   invoiceDialog:'.scanClose',installGuide:'.igClose[data-guide="dismiss"]'
  };
- const dismiss=dlg=>{if(dlg===modal)closeBox();else dlg.close()};
- document.addEventListener('pointerdown',e=>{outside=backdrop(e)},true);
- document.addEventListener('pointercancel',()=>outside=null,true);
+ function outside(e){
+   const viewer=e.target.closest?.('.photoViewer[open]');
+   const ask=viewer?.querySelector('.viewAsk:not([hidden])');
+   if(ask&&!ask.contains(e.target))return viewer;
+   const d=e.target;
+   if(!(d instanceof HTMLDialogElement)||!d.open)return null;
+   const r=d.getBoundingClientRect();
+   return e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom?d:null
+ }
+ function closeControl(d){
+   if(d===photoViewer)return d.querySelector('.viewAsk:not([hidden]) [data-act=keep]');
+   const selector=controls[d.id];
+   if(!selector||isLocked(d))return null;
+   // In a guided step only the highlighted × is actionable. Otherwise use Exit.
+   if(practice){
+     const target=$(practice.step.selector);
+     if(!target||target!==d.querySelector(selector)||practice.step.observe)
+       return practice.layer.querySelector('.coachExit')
+   }
+   const x=d.querySelector(selector);
+   return x&&!x.disabled&&x.getClientRects().length?x:null
+ }
+ let tap=null;
+ const reset=()=>{tap=null};
+ const moved=e=>Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8;
+ window.addEventListener('pointerdown',e=>{
+   reset();
+   if(!e.isTrusted||!e.isPrimary||e.button!==0)return;
+   const dialog=outside(e),button=dialog&&closeControl(dialog);
+   if(button)tap={dialog,button,id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now()}
+ },true);
+ document.addEventListener('pointermove',e=>{
+   if(tap&&(e.pointerId!==tap.id||moved(e)||outside(e)!==tap.dialog))reset()
+ },true);
+ document.addEventListener('pointerup',e=>{
+   if(!tap)return;
+   if(e.pointerId!==tap.id||moved(e)||outside(e)!==tap.dialog||performance.now()-tap.time>600)reset();
+   else tap.released=true
+ },true);
+ for(const name of ['pointercancel','contextmenu','wheel','scroll','dragstart','visibilitychange'])
+   document.addEventListener(name,reset,true);
+ window.addEventListener('blur',reset);
+ window.addEventListener('click',e=>{
+   const hit=outside(e),t=tap;
+   reset();
+   if(!hit)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(t?.released&&e.isTrusted&&e.detail>0&&hit===t.dialog&&performance.now()-t.time<1000&&
+      closeControl(hit)===t.button)t.button.click()
+ },true)
+}
+bindBackdropTap();
+
+function calendarActions(){
+ const dismiss=requestDismiss;
  document.addEventListener('click',e=>{
-   const dlg=outside;outside=null;
-   if(dlg&&dlg===backdrop(e)){e.stopImmediatePropagation();dismiss(dlg);return}
    const b=e.target.closest('[data-act]');
    if(!b)return;
    const {act,id}=b.dataset;
@@ -1599,7 +1742,7 @@ function bindQuickBudget(form=$('#app .dayBudget'),picker=null){
        }
        update();queueLesson()
      }else if(form.isConnected&&((!account&&homeKey()===key&&tab===0)||(account&&range.join('/')===key&&tab===2))){
-        if(!account)syncAccount(d,end);field.blur();field.defaultValue=field.value=value?String(p/100):'';mark();update();
+        field.blur();field.defaultValue=field.value=value?String(p/100):'';mark();update();
         notice(value?title+ui('已儲存 ','Saved ')+formatCash(p,code):ui('已清除','Cleared')+title)
      }else if(app.querySelector('.dayBudget')?.dataset.day===key)update();
    }
@@ -1631,11 +1774,6 @@ function bindRateDialog(form,panel){
  const opener=form.querySelector('#unitPriceHint'),rate=form.elements.rate;
  opener.onclick=()=>{if(!panel.open)panel.showModal()};
  panel.querySelector('.closeRate').onclick=()=>panel.close();
- panel.addEventListener('click',event=>{
-   if(event.target!==panel)return;
-   const b=panel.getBoundingClientRect();
-   if(event.clientX<b.left||event.clientX>b.right||event.clientY<b.top||event.clientY>b.bottom)panel.close()
- });
  rate.addEventListener('keydown',event=>{
    if(event.key==='Enter'){event.preventDefault();if(validRate(rate.value.trim()))panel.close()}
  });
@@ -1679,11 +1817,6 @@ function entryTimeDialog(form,labels,title,opener){
  sheet.querySelector('.clearTime').onclick=()=>finish(true);
  sheet.querySelector('.setTime').onclick=()=>finish(false);
  sheet.onclose=()=>{sheet.remove();if(opener.isConnected&&!document.querySelector('#entryTime[open],#entryCalendar[open]'))opener.focus({preventScroll:true})};
- sheet.onclick=e=>{
-   if(e.target!==sheet)return;
-   const b=sheet.getBoundingClientRect();
-   if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)sheet.close()
- };
  document.body.append(sheet);
  entryDial(body,values,labels,num);
  sheet.showModal();
@@ -1983,6 +2116,7 @@ function switchTab(next){
    date=homeEnd=today();
    month=date.slice(0,7)
  }
+ if(next===2&&preset!=='custom')range=period(preset);
  tab=next;detail=null;render()
 }
 
@@ -2364,6 +2498,7 @@ function ratingManual(q){
  const title=teach('商品評分與排序|Item ratings and sorting|商品评分与排序|商品の評価と並べ替え|상품 평점 및 정렬')
  const rows=[
  [scoreTitle(),teach('在商品名稱與規格之間點星星下方的選單，選 0 到 5 分。選「未評分」可清除，0 分會保留。|Open the menu under the star between the item name and size. Choose 0–5 or Unrated to clear it. Zero is a rating.|在商品名称与规格之间点星星下方的菜单，选 0 到 5 分。选「未评分」可清除，0 分会保留。|商品名と規格の間にある星の下で評価を選びます。0～5 を選択し、解除するには「未評価」を選びます。0 点も記録されます。|상품명과 규격 사이의 별 아래에서 0~5점을 선택하세요. 지우려면 ‘평점 없음’을 선택하세요. 0점도 저장됩니다.')],
+ [minimumLabel(),teach('在比價搜尋欄旁選最低星數，會同時套用關鍵字及購買狀態。選 0 星以上會排除未評分，選不限可清除。|Choose a minimum rating beside Search. Keywords and purchase status still apply. Select 0 stars & up to omit unrated items, or Any to reset.|在比价搜索栏旁选择最低星数，同时套用关键词及购买状态。0 星以上排除未评分，选择不限可清除。|検索欄の横で最低評価を選びます。キーワードと購入状態も適用されます。0 以上では未評価を除き、すべてで解除します。|검색창 옆에서 최소 평점을 선택하세요. 검색어와 구매 상태도 적용됩니다. 0점 이상은 미평가를 제외하며 전체는 필터를 해제합니다.')],
  [teach('清單排序|Sort lists|列表排序|並べ替え|목록 정렬'),teach('在首頁、消費明細或比價清單右上選時間、金額或評分，點箭頭選遞增或遞減。按評分排序時逐項顯示，未評分一律排最後。|Select time, amount or rating above the list, then choose ascending or descending. Rating shows each item separately, with unrated items last.|在首页、消费明细和比价列表右上选择时间、金额或评分，点箭头选择递增或递减。评分排序逐项显示，未评分排最后。|日時・金額・評価と昇順・降順を選択。評価順では商品ごとに表示し、未評価は最後です。|시간, 금액, 평점과 정렬 방향을 고르세요. 평점순은 상품별로 정렬하며 미평가가 마지막이에요.')]
  ]
  return (title+rows.flat().join('')).toLocaleLowerCase().includes(q)?'<section><h3>'+title+'</h3><ol>'+rows.map(([head,body])=>'<li><strong>'+head+'</strong><div>'+body+'</div></li>').join('')+'</ol></section>':''
@@ -3438,13 +3573,13 @@ function startPractice(id){
  if(practice||!data)return
  const lesson=lessons()[id]
  if(!lesson)return
- const saved={data,tab,date,homeEnd,month,filter,term,range,preset,selected,detail,unit,pendingBudget,preferences,scrollY,chart:comparison.saveChart()}
+ const saved={data,tab,date,homeEnd,month,filter,minimumStars,term,range,preset,selected,detail,unit,pendingBudget,preferences,scrollY,chart:comparison.saveChart()}
  closeBox()
  const layer=document.createElement('div')
  layer.className='coachLayer'
  document.body.classList.add('learning')
  practice={id,saved,lesson,layer,index:-1}
- data=empty();pendingBudget=null;date=homeEnd=today();month=date.slice(0,7);term=['','',''];filter=0;selected=new Set();detail=null;unit=true;tab=0;range=period('week');preset='week'
+ data=empty();pendingBudget=null;date=homeEnd=today();month=date.slice(0,7);term=['','',''];filter=0;minimumStars='';selected=new Set();detail=null;unit=true;tab=0;range=period('week');preset='week'
  preferences={...preferences,currency:'TWD'}
  if(id===0)data=changeBudget(data,date,date,6000,'TWD')
  if(id>=2&&id<=4){
@@ -3473,7 +3608,7 @@ function endPractice(completed=false){
  document.body.style.removeProperty('--coach-room')
  document.body.style.removeProperty('--coach-y')
  p.saved.chart()
- ;({data,tab,date,homeEnd,month,filter,term,range,preset,selected,detail,unit,pendingBudget,preferences}=p.saved)
+ ;({data,tab,date,homeEnd,month,filter,minimumStars,term,range,preset,selected,detail,unit,pendingBudget,preferences}=p.saved)
  practice=null
  render(false);scrollTo(0,p.saved.scrollY)
  lessonMenu()
@@ -3637,6 +3772,10 @@ function practiceGate(e){
  const stop=()=>{if(e.cancelable)e.preventDefault();e.stopImmediatePropagation()}
  if(e.type==='cancel'||e.key==='Escape'){stop();endPractice();return}
  if(p.layer.contains(t))return
+ if(t instanceof HTMLDialogElement&&['pointerdown','touchstart'].includes(e.type)){
+   const r=t.getBoundingClientRect(),pt=e.touches?.[0]||e;
+   if(pt.clientX<r.left||pt.clientX>=r.right||pt.clientY<r.top||pt.clientY>=r.bottom)return
+ }
  if(e.type==='submit'){
    if(!s.form||!t.matches(s.form)){stop();return}
    if(s.amount&&cents(t.querySelector('input').value.trim())!==s.amount*100){stop();retryExercise(t.querySelector('input'));return}
@@ -4114,31 +4253,35 @@ const {playButtonSound,playSwipeSound,playCoinSpin,stopCoinSpin}=(()=>{
     for (let i = 0; i < out.length; i++) out[i] *= scale;
     return out;
   }
-  // The two approved PCM masters are 105 ms mono WAV files. Keep their native
+  // The swipe and update coin WAV files are bundled locally. Keep their native
   // rate and levels; the synthetic tap's gain applies only to the tap voice.
   const clips={
     left:'Truchas_Slider_A_Swipe_Left.wav',
-    right:'Truchas_Slider_A_Swipe_Right.wav'
+    right:'Truchas_Slider_A_Swipe_Right.wav',
+    coin:'PriceSlider-Coin-Spin.wav'
   };
   const samples=new Map();
-  function loadSwipe(direction){
+  let coinPCM=null;
+  function loadClip(direction){
     if(!samples.has(direction)){
       const ready=fetch(clips[direction],{credentials:'same-origin',redirect:'error'}).then(async res=>{
-        if(!res.ok)throw Error('Unavailable swipe sound');
+        if(!res.ok)throw Error('Unavailable audio clip');
         const bytes=await res.arrayBuffer(),header=new DataView(bytes);
-        if(bytes.byteLength!==10124||header.getUint32(0)!==0x52494646||header.getUint32(8)!==0x57415645||
+        const frames=direction==='coin'?48000:5040;
+        if(bytes.byteLength!==44+frames*2||header.getUint32(0)!==0x52494646||header.getUint32(8)!==0x57415645||
            header.getUint16(20,true)!==1||header.getUint16(22,true)!==1||header.getUint32(24,true)!==48000||
-           header.getUint16(34,true)!==16||header.getUint32(36)!==0x64617461||header.getUint32(40,true)!==10080)
-          throw Error('Unexpected swipe format');
-        const pcm=new Float32Array(5040);
+           header.getUint16(34,true)!==16||header.getUint32(36)!==0x64617461||header.getUint32(40,true)!==frames*2)
+          throw Error('Unexpected clip format');
+        const pcm=new Float32Array(frames);
         for(let i=0;i<pcm.length;i++)pcm[i]=header.getInt16(44+i*2,true)/32768;
+        if(direction==='coin')coinPCM=pcm;
         return {pcm};
       }).catch(()=>{samples.delete(direction);return null});
       samples.set(direction,ready);
     }
     return samples.get(direction);
   }
-  for(const direction of Object.keys(clips))loadSwipe(direction);
+  for(const direction of Object.keys(clips))loadClip(direction);
   function audioContext(){
     if(!context||context.state==='closed'){
       context=new Audio();
@@ -4173,7 +4316,7 @@ const {playButtonSound,playSwipeSound,playCoinSpin,stopCoinSpin}=(()=>{
       if (context.state !== "running" || !clickEnabled) return;
       let sound;
       if(swiping){
-        const clip=await loadSwipe(direction);
+        const clip=await loadClip(direction);
         if(!clip||!clickEnabled||document.hidden||performance.now()-started>450)return;
         if(!clip.buffer){
           clip.buffer=context.createBuffer(1,clip.pcm.length,48000);
@@ -4201,32 +4344,21 @@ const {playButtonSound,playSwipeSound,playCoinSpin,stopCoinSpin}=(()=>{
       voice.start();
     } catch {}
   }
-  // Render locally at the device sample rate. No external fetch or native audio bridge.
+  // Reuse the original 48 kHz mono PCM, independent of the device output rate.
   let spinning=null,ring=null;
   function stopCoinSpin(){
     const v=spinning;if(!v)return;
     spinning=null;
     try{v.stop();v.disconnect()}catch{}
   }
-  function spinSample(rate){
-    const buf=context.createBuffer(1,Math.floor(rate*.98),rate);
-    const pcm=buf.getChannelData(0);
-    // Five metallic pulses as the coin turns edge-on. Invert the CSS quadratic easing.
-    for(let turn=0;turn<5;turn++){
-      const start=1-Math.sqrt(1-(turn+.25)/5);
-      for(let i=Math.ceil(start*rate);i<pcm.length;i++){
-        const t=i/rate-start;
-        const phase=2*Math.PI*(t+.00031*(1-Math.exp(-40*t)));
-        const env=Math.min(1,t/.003)*Math.exp(-t*(16-turn*1.6))*(1-turn*.045)*Math.min(1,(pcm.length-1-i)/(.04*rate));
-        pcm[i]+=.135*env*(Math.sin(phase*1362)+.45*Math.sin(phase*2307)+.2*Math.sin(phase*3180));
-      }
-    }
-    return buf
-  }
   function playCoinSpin(offset,finished){
     if(spinning||!clickEnabled||document.hidden||context?.state!=='running'||reduce.matches)return;
     try{
-      if(!ring||ring.sampleRate!==context.sampleRate)ring=spinSample(context.sampleRate);
+      if(!coinPCM){loadClip('coin');return}
+      if(!ring){
+        ring=context.createBuffer(1,coinPCM.length,48000);
+        ring.getChannelData(0).set(coinPCM);
+      }
       const v=context.createBufferSource();
       // The coin has its own envelope. Do not attenuate it a second time through the tap gain.
       v.buffer=ring;v.connect(context.destination);
@@ -4236,7 +4368,8 @@ const {playButtonSound,playSwipeSound,playCoinSpin,stopCoinSpin}=(()=>{
         spinning=null;
         if(context.state==='running'&&!document.hidden)finished()
       };
-      v.start(0,offset);spinning=v
+      // Preserve the attack on the first animation frame. Late gestures still join in phase.
+      v.start(0,offset<.06?0:offset);spinning=v
     }catch{}
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCoinSpin()});
@@ -4248,7 +4381,7 @@ const {playButtonSound,playSwipeSound,playCoinSpin,stopCoinSpin}=(()=>{
   return {playButtonSound:()=>play(),playSwipeSound:direction=>play(direction),playCoinSpin,stopCoinSpin};
 })();
 
-const pwaRelease='2.0.0'
+const pwaRelease='2.0.4'
 
 // Keep the date filter and budget independent of the inspection window.
 function bindSpendingGestures(){
